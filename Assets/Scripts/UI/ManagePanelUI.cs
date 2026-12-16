@@ -7,33 +7,48 @@ public class ManagePanelUI : MonoBehaviour
     [Header("Sub-Panels")]
     public GameObject panelHireDosen;
     public GameObject panelManageDosen;
+    public GameObject panelHireStaff;   // TAMBAHAN
+    public GameObject panelManageStaff; // TAMBAHAN
 
-    [Header("Hire Panel Settings")]
-    public Transform contentPelamar;
-    public GameObject cardPelamarPrefab;
-    public Button btnHireAction; // Tombol Hire di luar scroll
-    public TextMeshProUGUI textHireInfo;
+    [Header("Hire Lecturer")]
+    public Transform contentPelamarDosen;
+    public GameObject cardPelamarDosenPrefab;
+    public Button btnHireDosen;
 
-    [Header("Manage Panel Settings")]
+    [Header("Manage Lecturer")]
     public Transform contentDosenAktif;
     public GameObject cardDosenAktifPrefab;
-    public Button btnFireAction; // Tombol Fire di luar scroll
-    public TextMeshProUGUI textFireInfo;
+    public Button btnFireDosen;
+    public Button btnAppeaseDosen;
+    public int appeaseCost = 100; // Samakan dengan teks tombol Bujuk
 
-    // Variabel buat nyimpen data yang lagi dipilih
+    [Header("Hire Staff")] // TAMBAHAN
+    public Transform contentPelamarStaff;
+    public GameObject cardPelamarStaffPrefab;
+    public Button btnHireStaff;
+
+    [Header("Manage Staff")] // TAMBAHAN
+    public Transform contentStaffAktif;
+    public GameObject cardStaffAktifPrefab;
+    public Button btnFireStaff;
+
+    // Variabel seleksi Dosen (bawaan lama)
     private LecturerData selectedCandidate;
     private LecturerAI selectedActiveLecturer;
-
-    // Variabel buat ngubah warna kartu
     private CardSelection selectedCandidateCard;
     private CardSelection selectedActiveCard;
+
+    // Variabel seleksi Staff (TAMBAHAN)
+    private StaffData selectedStaffCandidate;
+    private StaffAI selectedActiveStaff;
+    private CardSelection selectedStaffCandidateCard;
+    private CardSelection selectedActiveStaffCard;
 
     private void OnEnable()
     {
         if (GameManager.Instance != null)
             GameManager.Instance.OnPhaseChanged += HandlePhaseChanged;
-
-        ShowHirePanel(); // Buka panel Hire secara default
+        ShowHireDosenPanel(); // Default
     }
 
     private void OnDisable()
@@ -44,169 +59,118 @@ public class ManagePanelUI : MonoBehaviour
 
     private void HandlePhaseChanged(GameManager.GamePhase newPhase)
     {
-        // Kasih jeda dikit (0.05 detik) biar objek dosennya beneran selesai di-spawn
-        // baru UI-nya di-refresh
         Invoke("RefreshUI", 0.05f);
     }
 
-    public void ShowHirePanel()
-    {
-        panelHireDosen.SetActive(true);
-        panelManageDosen.SetActive(false);
-        ClearSelection();
-        RefreshUI();
-    }
+    // --- FUNGSI BUKA PANEL ---
+    public void ShowHireDosenPanel() { SetAllPanelsFalse(); panelHireDosen.SetActive(true); ClearSelection(); RefreshUI(); }
+    public void ShowManageDosenPanel() { SetAllPanelsFalse(); panelManageDosen.SetActive(true); ClearSelection(); RefreshUI(); }
+    public void ShowHireStaffPanel() { SetAllPanelsFalse(); panelHireStaff.SetActive(true); ClearSelection(); RefreshUI(); }
+    public void ShowManageStaffPanel() { SetAllPanelsFalse(); panelManageStaff.SetActive(true); ClearSelection(); RefreshUI(); }
 
-    public void ShowManagePanel()
+    private void SetAllPanelsFalse()
     {
         panelHireDosen.SetActive(false);
-        panelManageDosen.SetActive(true);
-        ClearSelection();
-        RefreshUI();
+        panelManageDosen.SetActive(false);
+        panelHireStaff.SetActive(false);
+        panelManageStaff.SetActive(false);
     }
 
     private void ClearSelection()
     {
-        selectedCandidate = null;
-        selectedActiveLecturer = null;
-        selectedCandidateCard = null;
-        selectedActiveCard = null;
+        selectedCandidate = null; selectedActiveLecturer = null;
+        selectedCandidateCard = null; selectedActiveCard = null;
+        selectedStaffCandidate = null; selectedActiveStaff = null;
+        selectedStaffCandidateCard = null; selectedActiveStaffCard = null;
         UpdateButtons();
     }
 
-    [Header("Manage Panel Extra")]
-    public Button btnAppeaseAction;
-    public TextMeshProUGUI textAppeaseInfo;
-
+    // --- REFRESH UI (SPAWN KARTU) ---
     public void RefreshUI()
     {
         if (RecruitmentManager.Instance == null) return;
 
-        // Refresh Kartu Pelamar (Hire)
-        foreach (Transform child in contentPelamar) Destroy(child.gameObject);
+        // 1. Dosen Pelamar
+        foreach (Transform child in contentPelamarDosen) Destroy(child.gameObject);
         foreach (var data in RecruitmentManager.Instance.availableLecturers)
         {
-            GameObject card = Instantiate(cardPelamarPrefab, contentPelamar);
+            GameObject card = Instantiate(cardPelamarDosenPrefab, contentPelamarDosen);
             card.transform.localScale = Vector3.one;
-
             TMP_Text[] texts = card.GetComponentsInChildren<TMP_Text>();
-            if (texts.Length >= 3)
-            {
-                texts[0].text = data.lecturerName;
-                texts[1].text = $"Gaji: {data.salary}/hari";
-                texts[2].text = $"Aura: {data.auraPerDay:F1} {(data.canWorkNight ? "[Malam]" : "")}";
-            }
+            if (texts.Length >= 3) { texts[0].text = data.lecturerName; texts[1].text = $"Gaji: {data.salary}/hr"; texts[2].text = $"Aura: {data.auraPerDay:F1} {(data.canWorkNight ? "[Malam]" : "")}"; }
 
             CardSelection sel = card.GetComponent<CardSelection>();
-            if (sel == null) sel = card.AddComponent<CardSelection>();
-            sel.lecturerData = data;
-            sel.isActiveLecturerCard = false;
-            sel.managePanel = this;
+            sel.type = CardSelection.CardType.Lecturer; sel.lecturerData = data; sel.managePanel = this;
         }
 
-        // Refresh Kartu Dosen Aktif (Fire)
+        // 2. Dosen Aktif
         foreach (Transform child in contentDosenAktif) Destroy(child.gameObject);
         LecturerAI[] activeLecturers = FindObjectsByType<LecturerAI>(FindObjectsInactive.Exclude);
         foreach (var dosen in activeLecturers)
         {
             GameObject card = Instantiate(cardDosenAktifPrefab, contentDosenAktif);
             card.transform.localScale = Vector3.one;
-
             TMP_Text[] texts = card.GetComponentsInChildren<TMP_Text>();
-            if (texts.Length >= 2)
-            {
-                texts[0].text = dosen.lecturerName;
-                texts[1].text = $"Status: {(dosen.isStriking ? "<color=red>Mogok</color>" : "<color=green>Aktif</color>")}\nAura: {dosen.auraPerDay:F1}";
-            }
+            if (texts.Length >= 2) { texts[0].text = dosen.lecturerName; texts[1].text = $"Status: {(dosen.isStriking ? "<color=red>Mogok</color>" : "<color=green>Aktif</color>")}\nAura: {dosen.auraPerDay:F1}"; }
 
             CardSelection sel = card.GetComponent<CardSelection>();
-            if (sel == null) sel = card.AddComponent<CardSelection>();
-            sel.activeLecturer = dosen;
-            sel.isActiveLecturerCard = true;
-            sel.managePanel = this;
+            sel.type = CardSelection.CardType.Lecturer; sel.activeLecturer = dosen; sel.managePanel = this;
+        }
+
+        // 3. Staff Pelamar (TAMBAHAN)
+        foreach (Transform child in contentPelamarStaff) Destroy(child.gameObject);
+        foreach (var data in RecruitmentManager.Instance.availableStaff)
+        {
+            GameObject card = Instantiate(cardPelamarStaffPrefab, contentPelamarStaff);
+            card.transform.localScale = Vector3.one;
+            TMP_Text[] texts = card.GetComponentsInChildren<TMP_Text>();
+            if (texts.Length >= 3) { texts[0].text = data.staffName; texts[1].text = $"Tipe: {data.staffType}"; texts[2].text = $"Gaji: {data.salary}/hr"; }
+
+            CardSelection sel = card.GetComponent<CardSelection>();
+            sel.type = CardSelection.CardType.Staff; sel.staffData = data; sel.managePanel = this;
+        }
+
+        // 4. Staff Aktif (TAMBAHAN)
+        foreach (Transform child in contentStaffAktif) Destroy(child.gameObject);
+        StaffAI[] activeStaffs = FindObjectsByType<StaffAI>(FindObjectsInactive.Exclude);
+        foreach (var staf in activeStaffs)
+        {
+            GameObject card = Instantiate(cardStaffAktifPrefab, contentStaffAktif);
+            card.transform.localScale = Vector3.one;
+            TMP_Text[] texts = card.GetComponentsInChildren<TMP_Text>();
+            if (texts.Length >= 2) { texts[0].text = staf.staffName; texts[1].text = $"Tipe: {staf.staffType}"; }
+
+            CardSelection sel = card.GetComponent<CardSelection>();
+            sel.type = CardSelection.CardType.Staff; sel.activeStaff = staf; sel.managePanel = this;
         }
 
         UpdateButtons();
     }
 
-    // Dipanggil oleh CardSelection
-    public void SelectCandidate(LecturerData data, CardSelection card)
-    {
-        if (selectedCandidateCard != null) selectedCandidateCard.SetSelected(false);
-        selectedCandidate = data;
-        selectedCandidateCard = card;
-        selectedCandidateCard.SetSelected(true);
-        UpdateButtons();
-    }
+    // --- LOGIKA SELEKSI ---
+    public void SelectCandidate(LecturerData data, CardSelection card) { if (selectedCandidateCard != null) selectedCandidateCard.SetSelected(false); selectedCandidate = data; selectedCandidateCard = card; card.SetSelected(true); UpdateButtons(); }
+    public void SelectActiveLecturer(LecturerAI ai, CardSelection card) { if (selectedActiveCard != null) selectedActiveCard.SetSelected(false); selectedActiveLecturer = ai; selectedActiveCard = card; card.SetSelected(true); UpdateButtons(); }
 
-    public void SelectActiveLecturer(LecturerAI ai, CardSelection card)
-    {
-        if (selectedActiveCard != null) selectedActiveCard.SetSelected(false);
-        selectedActiveLecturer = ai;
-        selectedActiveCard = card;
-        selectedActiveCard.SetSelected(true);
-        UpdateButtons();
-    }
+    public void SelectStaffCandidate(StaffData data, CardSelection card) { if (selectedStaffCandidateCard != null) selectedStaffCandidateCard.SetSelected(false); selectedStaffCandidate = data; selectedStaffCandidateCard = card; card.SetSelected(true); UpdateButtons(); }
+    public void SelectActiveStaff(StaffAI ai, CardSelection card) { if (selectedActiveStaffCard != null) selectedActiveStaffCard.SetSelected(false); selectedActiveStaff = ai; selectedActiveStaffCard = card; card.SetSelected(true); UpdateButtons(); }
 
+    // --- UPDATE TOMBOL ---
     private void UpdateButtons()
     {
-        // Logika Tombol Hire
-        if (btnHireAction != null)
-        {
-            btnHireAction.interactable = (selectedCandidate != null);
-            if (textHireInfo != null)
-                textHireInfo.text = selectedCandidate != null ? $"Terpilih: {selectedCandidate.lecturerName}" : "Pilih kartu terlebih dahulu";
-        }
+        if (btnHireDosen != null) btnHireDosen.interactable = (selectedCandidate != null);
+        if (btnFireDosen != null) btnFireDosen.interactable = (selectedActiveLecturer != null);
+        if (btnAppeaseDosen != null) btnAppeaseDosen.interactable = (selectedActiveLecturer != null && selectedActiveLecturer.isStriking);
 
-        // Logika Tombol Fire
-        if (btnFireAction != null)
-        {
-            btnFireAction.interactable = (selectedActiveLecturer != null);
-            if (textFireInfo != null)
-                textFireInfo.text = selectedActiveLecturer != null ? $"Terpilih: {selectedActiveLecturer.lecturerName}" : "Pilih kartu terlebih dahulu";
-        }
-
-        if (btnAppeaseAction != null)
-        {
-            // Hanya bisa diklik kalau dosennya lagi mogok
-            bool isSelectedStriking = (selectedActiveLecturer != null && selectedActiveLecturer.isStriking);
-            btnAppeaseAction.interactable = isSelectedStriking;
-
-            if (textAppeaseInfo != null)
-                textAppeaseInfo.text = isSelectedStriking ? "Bujuk Dosen (100)" : "Dosen tidak mogok";
-        }
+        if (btnHireStaff != null) btnHireStaff.interactable = (selectedStaffCandidate != null);
+        if (btnFireStaff != null) btnFireStaff.interactable = (selectedActiveStaff != null);
     }
 
-    // Fungsi untuk tombol luar
-    public void ExecuteHire()
-    {
-        if (selectedCandidate == null) return;
-        if (RecruitmentManager.Instance.TryHireLecturer(selectedCandidate))
-        {
-            ClearSelection();
-            // GANTI RefreshUI() JADI INI:
-            Invoke("RefreshUI", 0.05f);
-        }
-    }
-
-    public void ExecuteFire()
-    {
-        if (selectedActiveLecturer == null) return;
-
-        Destroy(selectedActiveLecturer.gameObject);
-        GameManager.Instance.lecturerCount--;
-        ClearSelection();
-
-        // GANTI RefreshUI() JADI INI:
-        Invoke("RefreshUI", 0.05f);
-    }
-
+    // --- EKSEKUSI TOMBOL ---
+    public void ExecuteHire() { if (selectedCandidate != null && RecruitmentManager.Instance.TryHireLecturer(selectedCandidate)) { ClearSelection(); Invoke("RefreshUI", 0.05f); } }
+    public void ExecuteFire() { if (selectedActiveLecturer != null) { Destroy(selectedActiveLecturer.gameObject); GameManager.Instance.lecturerCount--; ClearSelection(); Invoke("RefreshUI", 0.05f); } }
     public void ExecuteAppease()
     {
         if (selectedActiveLecturer == null) return;
-
-        // Biaya bujuk = 2x gaji harian
-        int appeaseCost = 100; // Bisa kamu ubah jadi dinamis
 
         if (ResourceManager.Instance.SpendMoney(appeaseCost))
         {
@@ -219,4 +183,7 @@ public class ManagePanelUI : MonoBehaviour
             Debug.LogWarning("Uang tidak cukup untuk membujuk dosen!");
         }
     }
+
+    public void ExecuteHireStaff() { if (selectedStaffCandidate != null && RecruitmentManager.Instance.TryHireStaff(selectedStaffCandidate)) { ClearSelection(); Invoke("RefreshUI", 0.05f); } }
+    public void ExecuteFireStaff() { if (selectedActiveStaff != null) { Destroy(selectedActiveStaff.gameObject); GameManager.Instance.staffCount--; ClearSelection(); Invoke("RefreshUI", 0.05f); } }
 }

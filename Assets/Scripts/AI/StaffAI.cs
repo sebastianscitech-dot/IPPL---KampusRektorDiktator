@@ -1,7 +1,12 @@
 using UnityEngine;
 
+
 public class StaffAI : MonoBehaviour
 {
+    public string staffName;
+    public StaffType staffType;
+    public int salary;
+
     [SerializeField] private float moveSpeed = 2f;
 
     private void Update()

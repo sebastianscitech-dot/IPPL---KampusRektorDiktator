@@ -87,6 +87,8 @@ public class GameManager : MonoBehaviour
         CurrentPhase = newPhase;
         OnPhaseChanged?.Invoke(newPhase);
 
+        if (isLoading) return; // Saat load cukup pulihkan fase, tanpa efeknya
+
         if (RecruitmentManager.Instance != null)
             RecruitmentManager.Instance.ProcessPendingHires();
 
@@ -100,11 +102,8 @@ public class GameManager : MonoBehaviour
 
         if (newPhase == GamePhase.Siang)
         {
-            if (!isLoading)
-            {
-                TriggerRandomEvent();
-                ProcessEconomics();
-            }
+            TriggerRandomEvent();
+            ProcessEconomics();
             TriggerLecturerWork(false); // Dosen ngajar Siang
         }
 
@@ -159,52 +158,23 @@ public class GameManager : MonoBehaviour
     private void PaySalaries()
     {
         int totalSalary = (lecturerCount * salaryPerLecturer) + (staffCount * salaryPerStaff);
+        if (totalSalary <= 0) return;
 
-        if (totalSalary > 0)
+        // Gaji dipotong sekali. Uang boleh minus (utang), lihat ProcessDailyDebt.
+        ResourceManager.Instance.ForceSpendMoney(totalSalary);
+        Debug.Log($"<color=yellow>Gaji Dipotong: -{totalSalary}</color>");
+
+        if (ResourceManager.Instance.Money < 0)
         {
-            ResourceManager.Instance.ForceSpendMoney(totalSalary);
-            Debug.Log($"<color=yellow>Gaji Dipotong: -{totalSalary}</color>");
+            Debug.LogWarning("GAJI TIDAK TERCUKUPI! Dosen dan Staf murka!");
 
-            if (ResourceManager.Instance.Money < 0)
+            LecturerAI[] lecturers = FindObjectsByType<LecturerAI>(FindObjectsInactive.Exclude);
+            foreach (var dosen in lecturers)
             {
-                Debug.LogError("GAJI TIDAK TERCUKUPI! Dosen dan Staf murka!");
-
-                // Hukum semua dosen (Kurangi Kepatuhan)
-                LecturerAI[] lecturers = FindObjectsByType<LecturerAI>(FindObjectsInactive.Exclude);
-                foreach (var dosen in lecturers)
-                {
-                    dosen.ReduceCompliance(40f);
-                }
-            }
-            else
-            {
-                Debug.Log("Gaji Berhasil Dibayar. Karyawan senang.");
-            }
-
-            if (ResourceManager.Instance.Money >= totalSalary)
-            {
-                ResourceManager.Instance.SpendMoney(totalSalary);
-                Debug.Log("Gaji Berhasil Dibayar. Karyawan senang.");
-            }
-            else
-            {
-                // KONDISI GAJI TIDAK TERCUKUPI
-                Debug.LogError("GAJI TIDAK TERCUKUPI! Dosen dan Staf murka!");
-
-                // 1. Uang dipaksa jadi 0
-                int sisaUang = ResourceManager.Instance.Money;
-                ResourceManager.Instance.SpendMoney(sisaUang);
-
-                // 2. Hukum semua dosen (Kurangi Kepatuhan)
-                LecturerAI[] lecturers = FindObjectsByType<LecturerAI>(FindObjectsInactive.Exclude);
-                foreach (var dosen in lecturers)
-                {
-                    dosen.ReduceCompliance(40f); // Turun 40 poin tiap nunggak gaji
-                }
+                dosen.ReduceCompliance(40f); // Turun 40 poin tiap nunggak gaji
             }
         }
     }
-
 
     public void DebugNextPhase()
     {
@@ -220,8 +190,7 @@ public class GameManager : MonoBehaviour
     {
         if (worldDirectorAI != null)
         {
-            // Untuk testing, kita paksa spawn Investigator setiap kali event Siang
-            worldDirectorAI.SpawnInvestigator();
+            worldDirectorAI.TrySpawnNaturalInvestigator();
 
             GameEvent pickedEvent = worldDirectorAI.PickRandomEvent();
             if (pickedEvent != null)
@@ -317,6 +286,16 @@ public class GameManager : MonoBehaviour
             SetPhase(phase);
         }
         isLoading = false;
+    }
+
+    public void SetProgressData(SaveData data)
+    {
+        daysInDebt = data.daysInDebt;
+        studentSpawnAmount = data.studentSpawnAmount;
+        adsCost = data.adsCost;
+        totalAds = data.totalAds;
+        lecturerCount = data.lecturers.Length;
+        staffCount = data.staffs.Length;
     }
 
     private void TriggerGameOver(string reason)

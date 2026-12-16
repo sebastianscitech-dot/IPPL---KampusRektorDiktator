@@ -63,6 +63,13 @@ public class LecturerAI : MonoBehaviour
         }
     }
 
+    // Pulihkan status mogok saat load
+    public void RestoreStrike(bool striking)
+    {
+        isStriking = striking;
+        if (sr != null) sr.color = striking ? Color.red : originalColor;
+    }
+
     public void Appease(float complianceBoost)
     {
         compliance += complianceBoost;

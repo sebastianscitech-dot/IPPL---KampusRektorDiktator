@@ -14,6 +14,9 @@ public class WorldDirectorAI : MonoBehaviour
 
     public int investigatorSpawnBonus = 0;
 
+    [Tooltip("Peluang Investigator datang tiap Siang (0 = tidak pernah, 1 = selalu). Tidak datang saat Aura Terang.")]
+    [Range(0f, 1f)] public float peluangInvestigator = 0.25f;
+
     private void Awake()
     {
         if (Instance != null && Instance != this) Destroy(gameObject);
@@ -57,6 +60,13 @@ public class WorldDirectorAI : MonoBehaviour
 
         return allEvents[0]; // Fallback
     }
+    // Kedatangan natural. Sementara pakai peluang, sampai sistem Kecurigaan dibuat.
+    public void TrySpawnNaturalInvestigator()
+    {
+        if (AuraManager.Instance != null && AuraManager.Instance.Category == AuraManager.AuraCategory.Terang) return;
+        if (Random.value < peluangInvestigator) SpawnInvestigator();
+    }
+
     public void SpawnInvestigator()
     {
         if (investigatorPrefab != null)

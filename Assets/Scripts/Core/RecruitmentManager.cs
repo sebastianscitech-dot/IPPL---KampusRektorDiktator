@@ -6,11 +6,14 @@ public class RecruitmentManager : MonoBehaviour
     public static RecruitmentManager Instance { get; private set; }
 
     public List<LecturerData> availableLecturers = new List<LecturerData>();
+    public List<StaffData> availableStaff = new List<StaffData>();
+    private List<StaffData> pendingHiresStaff = new List<StaffData>();
 
     // Antrean dosen yang udah di-hire tapi belum muncul di map
     private List<LecturerData> pendingHires = new List<LecturerData>();
 
     private int freeHiresToday = 0;
+
 
     private void Awake()
     {
@@ -47,6 +50,13 @@ public class RecruitmentManager : MonoBehaviour
             }
             freeHiresToday = 0;
         }
+
+        availableStaff.Clear();
+        int jumlahKandidatStaff = Random.Range(1, 3); // Biasanya 1-2 staff nongol
+        for (int i = 0; i < jumlahKandidatStaff; i++)
+        {
+            availableStaff.Add(StaffData.GenerateRandomStaff(currentDay));
+        }
     }
 
     public bool TryHireLecturer(LecturerData data)
@@ -72,11 +82,33 @@ public class RecruitmentManager : MonoBehaviour
         }
     }
 
+    public bool TryHireStaff(StaffData data)
+    {
+        // Biaya hire staff = 1x gaji
+        int hireCost = data.salary;
+
+        if (ResourceManager.Instance.SpendMoney(hireCost))
+        {
+            pendingHiresStaff.Add(data); // Masuk antrean
+            availableStaff.Remove(data); // Hilang dari daftar pelamar
+
+            Debug.Log($"<color=green>Staff {data.staffName} diterima kerja!</color>");
+            return true;
+        }
+        else
+        {
+            Debug.LogWarning("Uang tidak cukup untuk biaya Hire Staff!");
+            return false;
+        }
+    }
+
+    // Dipakai SaveSystem: orang yang sudah dibayar tapi belum muncul di map
+    public List<LecturerData> PendingLecturers => pendingHires;
+    public List<StaffData> PendingStaff => pendingHiresStaff;
+
     // Fungsi ini dipanggil GameManager setiap ganti fase
     public void ProcessPendingHires()
     {
-        if (pendingHires.Count == 0) return;
-
         // Pindahkan semua antrean ke map
         List<LecturerData> toSpawn = new List<LecturerData>(pendingHires);
         pendingHires.Clear();
@@ -97,6 +129,27 @@ public class RecruitmentManager : MonoBehaviour
                 }
 
                 GameManager.Instance.lecturerCount++;
+            }
+        }
+
+        List<StaffData> toSpawnStaff = new List<StaffData>(pendingHiresStaff);
+        pendingHiresStaff.Clear();
+
+        foreach (var data in toSpawnStaff)
+        {
+            if (GameManager.Instance != null && GameManager.Instance.staffPrefab != null)
+            {
+                GameObject newStaffObj = Instantiate(GameManager.Instance.staffPrefab, new Vector3(2, 0, 0), Quaternion.identity);
+                StaffAI ai = newStaffObj.GetComponent<StaffAI>();
+
+                if (ai != null)
+                {
+                    ai.staffName = data.staffName;
+                    ai.staffType = data.staffType;
+                    ai.salary = data.salary;
+                }
+
+                GameManager.Instance.staffCount++;
             }
         }
     }
