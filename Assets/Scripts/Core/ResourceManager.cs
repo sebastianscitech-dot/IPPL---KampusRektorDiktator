@@ -50,6 +50,8 @@ public class ResourceManager : MonoBehaviour
     }
     public bool SpendMoney(int amount)
     {
+        if (Sandbox.Aktif) return true;
+
         if (Money >= amount && amount >= 0) // Biaya gak minus
         {
             Money -= amount;
@@ -63,6 +65,8 @@ public class ResourceManager : MonoBehaviour
 
     public void ForceSpendMoney(int amount)
     {
+        if (Sandbox.Aktif) return;
+
         Money -= amount;
         TotalKeluar += amount;
         OnResourceChanged?.Invoke();

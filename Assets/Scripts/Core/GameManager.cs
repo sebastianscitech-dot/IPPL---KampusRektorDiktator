@@ -99,7 +99,7 @@ public class GameManager : MonoBehaviour
         {
             SpawnStudents();
             Building.EfekHarian();
-            if (AksiTambahan.Instance != null) AksiTambahan.Instance.KedatanganHomeless();
+            if (AksiTambahan.Instance != null) AksiTambahan.Instance.Pagi();
             // SpawnStaff();
             // TriggerLecturerWork();
             GenerateNewCandidates();
@@ -179,7 +179,7 @@ public class GameManager : MonoBehaviour
         if (jadwal != null)
         {
             jadwal.gajiTertunda += totalSalary;
-            if (CurrentDay % jadwal.intervalGaji != 0)
+            if (!Aturan.HariGajian(CurrentDay, jadwal.intervalGaji))
             {
                 foreach (var d in FindObjectsByType<LecturerAI>(FindObjectsInactive.Exclude)) d.ReduceCompliance(3f);
                 foreach (var s in FindObjectsByType<StaffAI>(FindObjectsInactive.Exclude)) s.UbahLoyalitas(-3f);
@@ -212,6 +212,11 @@ public class GameManager : MonoBehaviour
         NextPhase();
     }
 
+    public void PicuEvent()
+    {
+        if (!IsEventActive && !IsGameOver) TriggerRandomEvent();
+    }
+
     public void EndEvent()
     {
         IsEventActive = false;
@@ -236,9 +241,7 @@ public class GameManager : MonoBehaviour
     {
         if (ResourceManager.Instance == null) return;
 
-        // Asumsi: 1 Mahasiswa bayar UKT 50 per hari
-        int uktPerMahasiswa = 50;
-        int totalUKT = Mathf.RoundToInt(ResourceManager.Instance.HumanCount * uktPerMahasiswa * (1f + StaffAI.BonusUKT));
+        int totalUKT = Aturan.UKT(ResourceManager.Instance.HumanCount, StaffAI.BonusUKT);
 
         if (totalUKT > 0)
         {
@@ -345,6 +348,8 @@ public class GameManager : MonoBehaviour
 
     private void TriggerGameOver(string reason)
     {
+        if (Sandbox.Aktif) return; // Sandbox tidak bisa kalah
+
         IsGameOver = true;
         IsEventActive = false; // Matikan event biar gak nyangkut
         Debug.LogError($"[GAME OVER] {reason}");

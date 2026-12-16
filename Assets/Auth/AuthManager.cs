@@ -18,6 +18,7 @@ public class AuthManager : MonoBehaviour
 
     public void Lanjutkan()
     {
+        Sandbox.Atur(false);
         SaveSystem.muatSaatMulai = true;
         SceneManager.LoadScene("Gameplay");
     }
@@ -31,8 +32,16 @@ public class AuthManager : MonoBehaviour
 #endif
     }
 
+    public void MulaiSandbox()
+    {
+        Sandbox.Atur(true);
+        SaveSystem.muatSaatMulai = false;
+        SceneManager.LoadScene("Gameplay");
+    }
+
     public void Login()
     {
+        Sandbox.Atur(false);
         SaveSystem.muatSaatMulai = false;
 
         // Ambil teks dari input field

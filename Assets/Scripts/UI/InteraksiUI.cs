@@ -60,7 +60,9 @@ public class InteraksiUI : MonoBehaviour
         if (gm == null || gm.IsGameOver) return;
 
         BuildManager bm = BuildManager.Instance;
-        if (gm.IsPaused) gm.TogglePause();
+        TutorialUI tutorial = FindAnyObjectByType<TutorialUI>();
+        if (tutorial != null && tutorial.Terbuka) tutorial.Tutup();
+        else if (gm.IsPaused) gm.TogglePause();
         else if (panel.activeSelf) Tutup();
         else if (bm != null && bm.isBuildMode)
         {
@@ -123,6 +125,7 @@ public class InteraksiUI : MonoBehaviour
     public void Buka(Component c)
     {
         target = c;
+        menuKeuangan = false;
         panel.SetActive(true);
         Gambar();
     }
@@ -134,6 +137,7 @@ public class InteraksiUI : MonoBehaviour
     }
 
     private readonly List<Action> aksiTombol = new List<Action>();
+    private bool menuKeuangan;
 
     private void Gambar()
     {
@@ -149,7 +153,7 @@ public class InteraksiUI : MonoBehaviour
         switch (target)
         {
             case LecturerAI d:
-                textInfo.text = $"Dosen\nKepatuhan: {d.compliance:F0}\nAura mengajar: +{d.auraPerDay:F0}\n" + (d.isStriking ? "Sedang MOGOK" : "Bekerja") + Menginap(d);
+                textInfo.text = $"Dosen {d.sifat}: {Aturan.Keterangan(d.sifat)}\nNyawa: {d.nyawa:F0}   Kepatuhan: {d.compliance:F0}\nKegilaan: {d.kegilaan:F0}   Aura mengajar: {Aturan.AuraMengajar(d.auraPerDay, d.kegilaan, d.sifat):+0.0;-0.0}\n" + (d.isStriking ? "Sedang MOGOK" : "Bekerja") + Menginap(d);
                 int bujuk = manageUI.appeaseCost;
                 Tambah($"Bujuk ({bujuk})", d.isStriking && uang >= bujuk, () =>
                 {
@@ -206,13 +210,24 @@ public class InteraksiUI : MonoBehaviour
                     Tambah("Kubur Bukti", uang >= dirty.moneyCost && ResourceManager.Instance.HumanCount >= dirty.humanCost, dirty.BuryEvidence);
                     Tambah($"Clone Dosen ({extra.dosenMati.Count})", extra.BisaClone, extra.CloneDosen);
                 }
-                if (b.data.type == BuildingType.KantorRektor)
+                if (b.data.type == BuildingType.KantorRektor && menuKeuangan)
+                {
+                    textInfo.text = $"Sumber uang\nDana penelitian: tiap 3 hari\nPinjaman {Aturan.Pinjaman}, kembali {Aturan.PinjamanKembali} dalam {Aturan.TenorPinjaman} hari" + (extra.utang > 0 ? $"\nUtang {extra.utang}, jatuh tempo hari {extra.jatuhTempo}" : "");
+                    Tambah("Dana Penelitian", extra.BisaDana, extra.DanaPenelitian);
+                    Tambah("Jual Barang (+60)", extra.BisaJual, extra.JualBarang);
+                    if (extra.utang > 0) Tambah($"Bayar Utang ({extra.utang})", extra.BisaBayar, extra.BayarPinjaman);
+                    else Tambah($"Pinjam (+{Aturan.Pinjaman})", extra.BisaPinjam, extra.Pinjam);
+                    Tambah("Sumbangan", extra.BisaSumbang, extra.SumbanganSukarela);
+                    Tambah("Kembali", true, () => menuKeuangan = false);
+                }
+                else if (b.data.type == BuildingType.KantorRektor)
                 {
                     textInfo.text += $"\nGaji tertunda: {extra.gajiTertunda}";
                     Tambah("Kelola Kampus", true, () => { Tutup(); if (!manage.managePanel.activeSelf) manage.TogglePanel(); });
                     Tambah($"Traktir ({extra.biayaTraktir})", extra.BisaTraktir, extra.Traktir);
                     Tambah($"Gaji: tiap {extra.intervalGaji} hari", true, extra.GantiJadwalGaji);
                     Tambah($"Clone Dosen ({extra.dosenMati.Count})", extra.BisaClone, extra.CloneDosen);
+                    Tambah("Keuangan", true, () => menuKeuangan = true);
                 }
                 break;
         }

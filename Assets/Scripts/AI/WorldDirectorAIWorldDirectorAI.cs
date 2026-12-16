@@ -81,6 +81,8 @@ public class WorldDirectorAI : MonoBehaviour
 
     public void SpawnInvestigator()
     {
+        if (Sandbox.TanpaInvestigator) return;
+
         if (investigatorPrefab != null)
         {
             int totalToSpawn = 1 + investigatorSpawnBonus; // Total spawn = 1 + bonus penalti

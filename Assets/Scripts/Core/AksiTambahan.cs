@@ -22,6 +22,8 @@ public class AksiTambahan : MonoBehaviour
     public int intervalGaji = 1; // 1, 3, atau 7 hari
     public int gajiTertunda;
     public int hariTraktir;
+    public int hariDana, hariJual, hariSumbang;
+    public int utang, jatuhTempo;
     public List<LecturerData> dosenMati = new List<LecturerData>();
 
     private void Awake()
@@ -48,6 +50,7 @@ public class AksiTambahan : MonoBehaviour
         if (!BisaTraktir || !Bayar(biayaTraktir)) return;
         hariTraktir = Hari;
         AuraManager.Instance.AddAura(8f);
+        foreach (var d in FindObjectsByType<LecturerAI>(FindObjectsInactive.Exclude)) d.UbahKegilaan(-10f);
         Catat("Rektor mentraktir satu kampus");
     }
 
@@ -57,7 +60,11 @@ public class AksiTambahan : MonoBehaviour
     {
         if (!BisaBonus(orang) || !Bayar(biayaBonus)) return;
         orang.hariBonus = Hari;
-        if (orang is LecturerAI d) d.Appease(Mathf.Min(20f, 100f - d.compliance));
+        if (orang is LecturerAI d)
+        {
+            d.Appease(Mathf.Min(20f, 100f - d.compliance));
+            d.UbahKegilaan(-15f);
+        }
         if (orang is StaffAI s) s.UbahLoyalitas(25f);
         AuraManager.Instance.AddAura(2f);
     }
@@ -87,7 +94,11 @@ public class AksiTambahan : MonoBehaviour
     {
         if (!BisaMenginap(orang)) return;
         orang.hariMenginap = Hari;
-        if (orang is LecturerAI d) d.ReduceCompliance(10f);
+        if (orang is LecturerAI d)
+        {
+            d.ReduceCompliance(10f);
+            d.UbahKegilaan(10f);
+        }
         if (orang is StaffAI s) s.UbahLoyalitas(-10f);
     }
 
@@ -139,12 +150,28 @@ public class AksiTambahan : MonoBehaviour
     public void Habisi(LecturerAI d)
     {
         if (!Kotor.BisaAksiKotor()) return;
-        dosenMati.Add(new LecturerData { lecturerName = d.lecturerName, auraPerDay = d.auraPerDay, canWorkNight = d.canWorkNight });
+        string nama = d.lecturerName;
+        Arsipkan(d);
+        Kotor.Konsekuensi(10f, 20f);
+        Catat($"{nama} dihabisi");
+    }
+
+    // Dosen yang mati diarsipkan supaya bisa di-clone
+    private void Arsipkan(LecturerAI d)
+    {
+        dosenMati.Add(new LecturerData { lecturerName = d.lecturerName, auraPerDay = d.auraPerDay, canWorkNight = d.canWorkNight, sifat = d.sifat });
         d.gameObject.SetActive(false);
         Destroy(d.gameObject);
         GameManager.Instance.lecturerCount--;
-        Kotor.Konsekuensi(10f, 20f);
-        Catat($"{d.lecturerName} dihabisi");
+    }
+
+    public void DosenMeninggal(LecturerAI d)
+    {
+        if (!d.gameObject.activeSelf) return;
+        Catat($"{d.lecturerName} meninggal kelelahan");
+        Arsipkan(d);
+        AuraManager.Instance.AddAura(-5f);
+        WorldDirectorAI.Instance.TambahKecurigaan(10f);
     }
 
     public bool BisaClone => dosenMati.Count > 0 && Kotor.BisaAksiKotor() && RecruitmentManager.Instance.AdaTempatTinggal;
@@ -160,12 +187,92 @@ public class AksiTambahan : MonoBehaviour
         klon.auraPerDay = asli.auraPerDay;
         klon.canWorkNight = asli.canWorkNight;
         klon.compliance = 100f;
+        klon.sifat = asli.sifat;
+        klon.kegilaan = 30f;
         GameManager.Instance.lecturerCount++;
         Kotor.Konsekuensi(3f, 20f); // Identitas palsu
         Catat($"{klon.lecturerName} lahir");
     }
 
+    // ---------- Sumber uang ----------
+    public bool BisaDana => (hariDana == 0 || Hari - hariDana >= 3) && DosenAktif(out _) > 0;
+    public bool BisaJual => hariJual != Hari;
+    public bool BisaPinjam => utang == 0;
+    public bool BisaBayar => utang > 0 && Uang >= utang;
+    public bool BisaSumbang => hariSumbang != Hari && ResourceManager.Instance.HumanCount > 0;
+
+    public int DosenAktif(out int peneliti)
+    {
+        int n = 0;
+        peneliti = 0;
+        foreach (var d in FindObjectsByType<LecturerAI>(FindObjectsInactive.Exclude))
+        {
+            if (d.isStriking) continue;
+            n++;
+            if (d.sifat == SifatDosen.Peneliti) peneliti++;
+        }
+        return n;
+    }
+
+    public void DanaPenelitian()
+    {
+        if (!BisaDana) return;
+        hariDana = Hari;
+        int dosen = DosenAktif(out int peneliti);
+        ResourceManager.Instance.AddMoney(Aturan.DanaPenelitian(dosen, peneliti));
+        AuraManager.Instance.AddAura(1f);
+        Catat("Dana penelitian cair");
+    }
+
+    public void JualBarang()
+    {
+        if (!BisaJual) return;
+        hariJual = Hari;
+        ResourceManager.Instance.AddMoney(60);
+        AuraManager.Instance.AddAura(-2f);
+        Catat("Barang kampus dijual");
+    }
+
+    public void Pinjam()
+    {
+        if (!BisaPinjam) return;
+        utang = Aturan.PinjamanKembali;
+        jatuhTempo = Hari + Aturan.TenorPinjaman;
+        ResourceManager.Instance.AddMoney(Aturan.Pinjaman);
+        Catat($"Berutang pada pihak luar, jatuh tempo hari {jatuhTempo}");
+    }
+
+    public void BayarPinjaman()
+    {
+        if (!BisaBayar || !Bayar(utang)) return;
+        utang = 0;
+        Catat("Pinjaman lunas");
+    }
+
+    public void SumbanganSukarela()
+    {
+        if (!BisaSumbang) return;
+        hariSumbang = Hari;
+        ResourceManager.Instance.AddMoney(Aturan.Sumbangan(ResourceManager.Instance.HumanCount));
+        foreach (var d in FindObjectsByType<LecturerAI>(FindObjectsInactive.Exclude)) d.ReduceCompliance(8f);
+        foreach (var s in FindObjectsByType<StaffAI>(FindObjectsInactive.Exclude)) s.UbahLoyalitas(-8f);
+        AuraManager.Instance.AddAura(-3f);
+        Catat("Sumbangan \"sukarela\" dipungut");
+    }
+
     // ---------- Harian ----------
+    public void Pagi()
+    {
+        foreach (var d in FindObjectsByType<LecturerAI>(FindObjectsInactive.Exclude)) d.PulihHarian();
+        KedatanganHomeless();
+        if (utang > 0 && Hari > jatuhTempo)
+        {
+            AuraManager.Instance.AddAura(-3f);
+            WorldDirectorAI.Instance.TambahKecurigaan(10f);
+            Catat("Penagih utang membuat keributan");
+        }
+    }
+
     public void KedatanganHomeless()
     {
         if (homelessPrefab == null || Random.value > peluangHomeless) return;

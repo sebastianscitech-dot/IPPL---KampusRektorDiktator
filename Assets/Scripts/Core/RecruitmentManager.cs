@@ -141,6 +141,8 @@ public class RecruitmentManager : MonoBehaviour
                     ai.auraPerDay = data.auraPerDay;
                     ai.canWorkNight = data.canWorkNight;
                     ai.lecturerName = data.lecturerName; // Simpan nama di AI
+                    ai.kegilaan = data.kegilaan;
+                    ai.sifat = data.sifat;
                 }
 
                 GameManager.Instance.lecturerCount++;

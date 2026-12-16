@@ -98,7 +98,7 @@ public class ManagePanelUI : MonoBehaviour
             GameObject card = Instantiate(cardPelamarDosenPrefab, contentPelamarDosen);
             card.transform.localScale = Vector3.one;
             TMP_Text[] texts = card.GetComponentsInChildren<TMP_Text>();
-            if (texts.Length >= 3) { texts[0].text = data.lecturerName; texts[1].text = $"Gaji: {data.salary}/hr"; texts[2].text = $"Aura: {data.auraPerDay:F1} {(data.canWorkNight ? "[Malam]" : "")}"; }
+            if (texts.Length >= 3) { texts[0].text = data.lecturerName; texts[1].text = $"Gaji: {data.salary}/hr | {data.sifat}"; texts[2].text = $"Aura: {data.auraPerDay:F1} {(data.canWorkNight ? "[Malam]" : "")}"; }
 
             CardSelection sel = card.GetComponent<CardSelection>();
             sel.type = CardSelection.CardType.Lecturer; sel.lecturerData = data; sel.managePanel = this;

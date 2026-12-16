@@ -26,6 +26,9 @@ public class LecturerSaveData
     public bool canWorkNight;
     public bool isStriking;
     public int hariTerakhirDikurung;
+    public float nyawa;
+    public float kegilaan;
+    public SifatDosen sifat;
     public int hariMenginap;
     public int hariBonus;
     public float posX;
@@ -69,6 +72,8 @@ public class SaveData
     public int intervalGaji;
     public int gajiTertunda;
     public int hariTraktir;
+    public int hariDana, hariJual, hariSumbang;
+    public int utang, jatuhTempo;
     public LecturerData[] dosenMati;
     public StudentData[] homeless; // hanya posisi
     public StudentData[] makhluk;  // hanya posisi

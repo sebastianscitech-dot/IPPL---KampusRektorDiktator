@@ -31,6 +31,8 @@ public class SaveSystem : MonoBehaviour
 
     public void SaveGame()
     {
+        if (Sandbox.Aktif) return; // Jangan menimpa permainan normal
+
         SaveData data = new SaveData();
 
         if (ResourceManager.Instance != null)
@@ -155,7 +157,7 @@ public class SaveSystem : MonoBehaviour
 
     private void SaveProgress(SaveData data)
     {
-        data.version = 3;
+        data.version = 4;
 
         AksiTambahan extra = AksiTambahan.Instance;
         if (extra != null)
@@ -163,6 +165,11 @@ public class SaveSystem : MonoBehaviour
             data.intervalGaji = extra.intervalGaji;
             data.gajiTertunda = extra.gajiTertunda;
             data.hariTraktir = extra.hariTraktir;
+            data.hariDana = extra.hariDana;
+            data.hariJual = extra.hariJual;
+            data.hariSumbang = extra.hariSumbang;
+            data.utang = extra.utang;
+            data.jatuhTempo = extra.jatuhTempo;
             data.dosenMati = extra.dosenMati.ToArray();
         }
         data.homeless = Posisi(FindObjectsByType<HomelessAI>(FindObjectsInactive.Exclude));
@@ -205,6 +212,9 @@ public class SaveSystem : MonoBehaviour
                 hariTerakhirDikurung = l.hariTerakhirDikurung,
                 hariMenginap = l.hariMenginap,
                 hariBonus = l.hariBonus,
+                nyawa = l.nyawa,
+                kegilaan = l.kegilaan,
+                sifat = l.sifat,
                 posX = l.transform.position.x,
                 posY = l.transform.position.y
             };
@@ -263,6 +273,11 @@ public class SaveSystem : MonoBehaviour
             extra.intervalGaji = Mathf.Max(1, data.intervalGaji);
             extra.gajiTertunda = data.gajiTertunda;
             extra.hariTraktir = data.hariTraktir;
+            extra.hariDana = data.hariDana;
+            extra.hariJual = data.hariJual;
+            extra.hariSumbang = data.hariSumbang;
+            extra.utang = data.utang;
+            extra.jatuhTempo = data.jatuhTempo;
             extra.dosenMati = new System.Collections.Generic.List<LecturerData>(data.dosenMati ?? new LecturerData[0]);
 
             Munculkan<HomelessAI>(extra.homelessPrefab, data.homeless);
@@ -281,6 +296,12 @@ public class SaveSystem : MonoBehaviour
                 ai.canWorkNight = d.canWorkNight;
                 ai.RestoreStrike(d.isStriking);
                 ai.hariTerakhirDikurung = d.hariTerakhirDikurung;
+                if (data.version >= 4)
+                {
+                    ai.nyawa = d.nyawa;
+                    ai.kegilaan = d.kegilaan;
+                    ai.sifat = d.sifat;
+                }
                 ai.hariMenginap = d.hariMenginap;
                 ai.hariBonus = d.hariBonus;
             }

@@ -36,9 +36,9 @@ public class StaffAI : HumanAI
     public static int Jumlah(StaffType tipe) => semua.FindAll(s => s.staffType == tipe && !s.Membangkang).Count;
 
     // Efek tiap tipe staf, ada batas maksimalnya
-    public static float BonusUKT => Mathf.Min(0.5f, 0.1f * Jumlah(StaffType.Admin));          // Admin: UKT naik
-    public static float RedamEksposur => Mathf.Min(0.6f, 0.2f * Jumlah(StaffType.Satpam));    // Satpam: Eksposur melambat
-    public static float DiskonBangun => Mathf.Min(0.3f, 0.1f * Jumlah(StaffType.Pekerja));    // Pekerja: bangun lebih murah
+    public static float BonusUKT => Aturan.BonusUKT(Jumlah(StaffType.Admin));          // Admin: UKT naik
+    public static float RedamEksposur => Aturan.RedamEksposur(Jumlah(StaffType.Satpam));    // Satpam: Eksposur melambat
+    public static float DiskonBangun => Aturan.DiskonBangun(Jumlah(StaffType.Pekerja));    // Pekerja: bangun lebih murah
 
     public string Tugas
     {

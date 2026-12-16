@@ -15,6 +15,28 @@ public class LecturerAI : HumanAI
     public bool canWorkNight = false;
     public int hariTerakhirDikurung = 0;
 
+    public float nyawa = 100f;
+    public float kegilaan;
+    public SifatDosen sifat;
+
+    public void UbahKegilaan(float jumlah) => kegilaan = Mathf.Clamp(kegilaan + jumlah, 0f, 100f);
+
+    public void UbahNyawa(float jumlah)
+    {
+        if (jumlah < 0f && sifat == SifatDosen.Abadi) return;
+        nyawa = Mathf.Clamp(nyawa + jumlah, 0f, 100f);
+        if (nyawa <= 0f && AksiTambahan.Instance != null) AksiTambahan.Instance.DosenMeninggal(this);
+    }
+
+    public void PulihHarian()
+    {
+        float gila = -3f;
+        if (AuraManager.Instance != null && AuraManager.Instance.Category == AuraManager.AuraCategory.Gelap) gila += 5f;
+        if (sifat == SifatDosen.Nyentrik) gila += 6f;
+        UbahKegilaan(gila);
+        UbahNyawa(5f);
+    }
+
     protected override void Awake()
     {
         base.Awake();
@@ -49,15 +71,21 @@ public class LecturerAI : HumanAI
 
         if (AuraManager.Instance != null)
         {
-            AuraManager.Instance.AddAura(auraPerDay);
-            Debug.Log($"<color=cyan>{lecturerName} mengajar {(isNightShift ? "Malam" : "Siang")}!</color> Aura +{auraPerDay}");
+            float aura = Aturan.AuraMengajar(auraPerDay, kegilaan, sifat);
+            AuraManager.Instance.AddAura(aura);
+            Debug.Log($"<color=cyan>{lecturerName} mengajar {(isNightShift ? "Malam" : "Siang")}!</color> Aura {aura:F1}");
+        }
+        if (isNightShift)
+        {
+            UbahKegilaan(5f);
+            UbahNyawa(-5f); // Kurang tidur
         }
     }
 
     // Fungsi untuk mengurangi kepatuhan
     public void ReduceCompliance(float amount)
     {
-        compliance -= amount;
+        compliance = Mathf.Max(compliance - amount, Aturan.BatasKepatuhan(sifat));
         Debug.Log($"Kepatuhan Dosen turun menjadi {compliance}");
 
         if (compliance <= 30f && !isStriking)
@@ -70,8 +98,10 @@ public class LecturerAI : HumanAI
     public void Kurung(float turun, int hari)
     {
         hariTerakhirDikurung = hari;
-        compliance = Mathf.Max(0f, compliance - turun);
+        compliance = Mathf.Max(Aturan.BatasKepatuhan(sifat), compliance - turun);
         RestoreStrike(false);
+        UbahKegilaan(20f);
+        UbahNyawa(-25f);
     }
 
     // Pulihkan status mogok saat load

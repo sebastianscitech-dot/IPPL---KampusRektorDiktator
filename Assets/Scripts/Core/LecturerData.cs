@@ -8,6 +8,8 @@ public class LecturerData
     public float auraPerDay;
     public int salary;
     public bool canWorkNight; // TAMBAHAN: Bisa kerja malam atau nggak
+    public float kegilaan;
+    public SifatDosen sifat;
 
     public static LecturerData GenerateRandomLecturer(int day, bool isNightOwl)
     {
@@ -24,6 +26,8 @@ public class LecturerData
         newDosen.salary = Mathf.RoundToInt(newDosen.auraPerDay * 15f);
 
         newDosen.canWorkNight = isNightOwl;
+        newDosen.kegilaan = Random.Range(0f, 30f);
+        newDosen.sifat = (SifatDosen)Random.Range(0, System.Enum.GetValues(typeof(SifatDosen)).Length);
 
         return newDosen;
     }
