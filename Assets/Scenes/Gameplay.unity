@@ -7835,6 +7835,7 @@ MonoBehaviour:
     auraPerDay: 0
     salary: 0
     canWorkNight: 0
+  availableStaff: []
 --- !u!1 &1376195249
 GameObject:
   m_ObjectHideFlags: 0
@@ -8043,9 +8044,9 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 961071721}
   - {fileID: 2008081878}
   - {fileID: 1500130633}
-  - {fileID: 961071721}
   - {fileID: 829461780}
   - {fileID: 1488386653}
   - {fileID: 586899711}
@@ -8070,16 +8071,21 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ManagePanelUI
   panelHireDosen: {fileID: 2008081877}
   panelManageDosen: {fileID: 1500130632}
-  contentPelamar: {fileID: 2059297735}
-  cardPelamarPrefab: {fileID: 1349086363078093008, guid: 10c80111195c50c42a32c6455627b98d, type: 3}
-  btnHireAction: {fileID: 317315814}
-  textHireInfo: {fileID: 0}
+  panelHireStaff: {fileID: 0}
+  panelManageStaff: {fileID: 0}
+  contentPelamarDosen: {fileID: 0}
+  cardPelamarDosenPrefab: {fileID: 0}
+  btnHireDosen: {fileID: 0}
   contentDosenAktif: {fileID: 888608054}
   cardDosenAktifPrefab: {fileID: 4693939007117853127, guid: e3d8d165f5042e247bb80a6ce98b69aa, type: 3}
-  btnFireAction: {fileID: 356679632}
-  textFireInfo: {fileID: 0}
-  btnAppeaseAction: {fileID: 844024911}
-  textAppeaseInfo: {fileID: 0}
+  btnFireDosen: {fileID: 0}
+  btnAppeaseDosen: {fileID: 0}
+  contentPelamarStaff: {fileID: 0}
+  cardPelamarStaffPrefab: {fileID: 0}
+  btnHireStaff: {fileID: 0}
+  contentStaffAktif: {fileID: 0}
+  cardStaffAktifPrefab: {fileID: 0}
+  btnFireStaff: {fileID: 0}
 --- !u!1 &1390036795
 GameObject:
   m_ObjectHideFlags: 0

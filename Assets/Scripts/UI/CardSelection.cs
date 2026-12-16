@@ -4,10 +4,18 @@ using UnityEngine.UI;
 
 public class CardSelection : MonoBehaviour, IPointerClickHandler
 {
-    public bool isActiveLecturerCard = false; // TAMBAHKAN INI
+    // Tipe Kartu (Dosen atau Staff)
+    public enum CardType { Lecturer, Staff }
+    public CardType type;
 
+    // Data Dosen
     public LecturerData lecturerData;
     public LecturerAI activeLecturer;
+
+    // Data Staff (TAMBAHAN)
+    public StaffData staffData;
+    public StaffAI activeStaff;
+
     public ManagePanelUI managePanel;
 
     private Image background;
@@ -22,14 +30,15 @@ public class CardSelection : MonoBehaviour, IPointerClickHandler
 
     public void OnPointerClick(PointerEventData eventData)
     {
-        // PAKAI BOOLEAN, BUKAN NULL CHECK
-        if (isActiveLecturerCard)
+        if (type == CardType.Lecturer)
         {
-            managePanel.SelectActiveLecturer(activeLecturer, this);
+            if (activeLecturer != null) managePanel.SelectActiveLecturer(activeLecturer, this);
+            else if (lecturerData != null) managePanel.SelectCandidate(lecturerData, this);
         }
-        else
+        else if (type == CardType.Staff)
         {
-            managePanel.SelectCandidate(lecturerData, this);
+            if (activeStaff != null) managePanel.SelectActiveStaff(activeStaff, this);
+            else if (staffData != null) managePanel.SelectStaffCandidate(staffData, this);
         }
     }
 
