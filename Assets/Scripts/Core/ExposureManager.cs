@@ -33,6 +33,12 @@ public class ExposureManager : MonoBehaviour
         }
     }
 
+    public void SetData(float savedExposure)
+    {
+        currentExposure = Mathf.Clamp(savedExposure, 0f, 100f);
+        OnExposureChanged?.Invoke(currentExposure);
+    }
+
     public void RegisterInvestigator() => activeInvestigators++;
     public void UnregisterInvestigator() => activeInvestigators = Mathf.Max(0, activeInvestigators - 1);
     public void ReduceExposure(float amount)

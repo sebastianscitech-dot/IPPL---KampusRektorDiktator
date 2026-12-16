@@ -102,11 +102,13 @@ public class RecruitmentManager : MonoBehaviour
         }
     }
 
+    // Dipakai SaveSystem: orang yang sudah dibayar tapi belum muncul di map
+    public List<LecturerData> PendingLecturers => pendingHires;
+    public List<StaffData> PendingStaff => pendingHiresStaff;
+
     // Fungsi ini dipanggil GameManager setiap ganti fase
     public void ProcessPendingHires()
     {
-        if (pendingHires.Count == 0) return;
-
         // Pindahkan semua antrean ke map
         List<LecturerData> toSpawn = new List<LecturerData>(pendingHires);
         pendingHires.Clear();
@@ -129,7 +131,6 @@ public class RecruitmentManager : MonoBehaviour
                 GameManager.Instance.lecturerCount++;
             }
         }
-        if (pendingHiresStaff.Count == 0) return;
 
         List<StaffData> toSpawnStaff = new List<StaffData>(pendingHiresStaff);
         pendingHiresStaff.Clear();

@@ -20,6 +20,7 @@ public class ManagePanelUI : MonoBehaviour
     public GameObject cardDosenAktifPrefab;
     public Button btnFireDosen;
     public Button btnAppeaseDosen;
+    public int appeaseCost = 100; // Samakan dengan teks tombol Bujuk
 
     [Header("Hire Staff")] // TAMBAHAN
     public Transform contentPelamarStaff;
@@ -96,7 +97,7 @@ public class ManagePanelUI : MonoBehaviour
             GameObject card = Instantiate(cardPelamarDosenPrefab, contentPelamarDosen);
             card.transform.localScale = Vector3.one;
             TMP_Text[] texts = card.GetComponentsInChildren<TMP_Text>();
-            if (texts.Length >= 3) { texts[0].text = data.lecturerName; texts[1].text = $"Gaji: {data.salary}/hr"; texts[2].text = $"Aura: {data.auraPerDay:F1}"; }
+            if (texts.Length >= 3) { texts[0].text = data.lecturerName; texts[1].text = $"Gaji: {data.salary}/hr"; texts[2].text = $"Aura: {data.auraPerDay:F1} {(data.canWorkNight ? "[Malam]" : "")}"; }
 
             CardSelection sel = card.GetComponent<CardSelection>();
             sel.type = CardSelection.CardType.Lecturer; sel.lecturerData = data; sel.managePanel = this;
@@ -110,7 +111,7 @@ public class ManagePanelUI : MonoBehaviour
             GameObject card = Instantiate(cardDosenAktifPrefab, contentDosenAktif);
             card.transform.localScale = Vector3.one;
             TMP_Text[] texts = card.GetComponentsInChildren<TMP_Text>();
-            if (texts.Length >= 2) { texts[0].text = dosen.lecturerName; texts[1].text = $"Aura: {dosen.auraPerDay:F1}"; }
+            if (texts.Length >= 2) { texts[0].text = dosen.lecturerName; texts[1].text = $"Status: {(dosen.isStriking ? "<color=red>Mogok</color>" : "<color=green>Aktif</color>")}\nAura: {dosen.auraPerDay:F1}"; }
 
             CardSelection sel = card.GetComponent<CardSelection>();
             sel.type = CardSelection.CardType.Lecturer; sel.activeLecturer = dosen; sel.managePanel = this;
@@ -167,7 +168,21 @@ public class ManagePanelUI : MonoBehaviour
     // --- EKSEKUSI TOMBOL ---
     public void ExecuteHire() { if (selectedCandidate != null && RecruitmentManager.Instance.TryHireLecturer(selectedCandidate)) { ClearSelection(); Invoke("RefreshUI", 0.05f); } }
     public void ExecuteFire() { if (selectedActiveLecturer != null) { Destroy(selectedActiveLecturer.gameObject); GameManager.Instance.lecturerCount--; ClearSelection(); Invoke("RefreshUI", 0.05f); } }
-    public void ExecuteAppease() { /* (Kode Appease lama lu biarkan di sini) */ }
+    public void ExecuteAppease()
+    {
+        if (selectedActiveLecturer == null) return;
+
+        if (ResourceManager.Instance.SpendMoney(appeaseCost))
+        {
+            selectedActiveLecturer.Appease(50f); // Naikkan kepatuhan 50 poin
+            ClearSelection();
+            Invoke("RefreshUI", 0.05f);
+        }
+        else
+        {
+            Debug.LogWarning("Uang tidak cukup untuk membujuk dosen!");
+        }
+    }
 
     public void ExecuteHireStaff() { if (selectedStaffCandidate != null && RecruitmentManager.Instance.TryHireStaff(selectedStaffCandidate)) { ClearSelection(); Invoke("RefreshUI", 0.05f); } }
     public void ExecuteFireStaff() { if (selectedActiveStaff != null) { Destroy(selectedActiveStaff.gameObject); GameManager.Instance.staffCount--; ClearSelection(); Invoke("RefreshUI", 0.05f); } }
