@@ -59,8 +59,21 @@ public class RecruitmentManager : MonoBehaviour
         }
     }
 
+    // Dosen + staf (termasuk yang masih antre) dibatasi kapasitas Rumah dan Kantor Rektor
+    public bool AdaTempatTinggal
+    {
+        get
+        {
+            GameManager gm = GameManager.Instance;
+            int penghuni = gm.lecturerCount + gm.staffCount + pendingHires.Count + pendingHiresStaff.Count;
+            return penghuni < Building.KapasitasHunian;
+        }
+    }
+
     public bool TryHireLecturer(LecturerData data)
     {
+        if (!AdaTempatTinggal) return false;
+
         // Cek biaya hire (Hari 1 gratis, hari lain bayar 2x gaji)
         int hireCost = (freeHiresToday > 0) ? 0 : (data.salary * 2);
 
@@ -84,6 +97,8 @@ public class RecruitmentManager : MonoBehaviour
 
     public bool TryHireStaff(StaffData data)
     {
+        if (!AdaTempatTinggal) return false;
+
         // Biaya hire staff = 1x gaji
         int hireCost = data.salary;
 

@@ -1,11 +1,10 @@
 using UnityEngine;
 
-public class LecturerAI : MonoBehaviour
+public class LecturerAI : HumanAI
 {
     [Header("Stats")]
     public float compliance = 100f; // 0 - 100
     public float auraPerDay = 2f;
-    public float moveSpeed = 1.5f;
 
     [Header("State")]
     public bool isStriking = false; // Sedang mogok atau tidak
@@ -14,30 +13,34 @@ public class LecturerAI : MonoBehaviour
 
     public string lecturerName = "Dosen Anonim";
     public bool canWorkNight = false;
+    public int hariTerakhirDikurung = 0;
 
-    private void Awake()
+    protected override void Awake()
     {
+        base.Awake();
         sr = GetComponent<SpriteRenderer>();
         if (sr != null) originalColor = sr.color; // Simpan warna asli (Kuning)
     }
 
-    private void Update()
+    private bool BisaMalam => canWorkNight ||
+        (GameManager.Instance != null && hariMenginap == GameManager.Instance.CurrentDay);
+
+    protected override bool Diam => isStriking; // Kalau mogok, dia diam aja
+
+    protected override Vector2 PilihTujuan(GameManager.GamePhase fase)
     {
-        if (BuildManager.Instance != null && BuildManager.Instance.isBuildMode) return;
-        if (GameManager.Instance != null && GameManager.Instance.IsEventActive) return;
-        if (GameManager.Instance != null && GameManager.Instance.IsGameOver) return;
+        bool mengajar = fase == GameManager.GamePhase.Pagi || fase == GameManager.GamePhase.Siang
+            || (fase == GameManager.GamePhase.Malam && BisaMalam);
 
-        // Kalau mogok, dia diam aja
-        if (isStriking) return;
-
-        // Jalan santai acak
-        transform.position += (Vector3)(Vector2.right * Mathf.Sin(Time.time * 2f) * moveSpeed * Time.deltaTime);
+        if (mengajar) return DiGedung(BuildingType.Kelas);
+        if (fase == GameManager.GamePhase.Malam) return DiGedung(BuildingType.Rumah, BuildingType.KantorRektor);
+        return DiGedung(BuildingType.RuangDosen, BuildingType.KantorRektor);
     }
 
     // Fungsi yang dipanggil GameManager tiap hari
     public void DoDailyWork(bool isNightShift)
     {
-        if (isNightShift && !canWorkNight) return; // Kalau nggak bisa malam
+        if (isNightShift && !BisaMalam) return; // Kalau nggak bisa malam
         if (isStriking)
         {
             Debug.LogWarning($"{lecturerName} mogok! Tidak menghasilkan Aura.");
@@ -61,6 +64,14 @@ public class LecturerAI : MonoBehaviour
         {
             StartStrike();
         }
+    }
+
+    // Dipaksa: mogoknya berhenti, tapi kepatuhan turun (bisa mogok lagi kalau gaji nunggak)
+    public void Kurung(float turun, int hari)
+    {
+        hariTerakhirDikurung = hari;
+        compliance = Mathf.Max(0f, compliance - turun);
+        RestoreStrike(false);
     }
 
     // Pulihkan status mogok saat load

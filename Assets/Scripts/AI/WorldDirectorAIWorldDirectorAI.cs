@@ -14,8 +14,10 @@ public class WorldDirectorAI : MonoBehaviour
 
     public int investigatorSpawnBonus = 0;
 
-    [Tooltip("Peluang Investigator datang tiap Siang (0 = tidak pernah, 1 = selalu). Tidak datang saat Aura Terang.")]
-    [Range(0f, 1f)] public float peluangInvestigator = 0.25f;
+    [Header("Kecurigaan")]
+    [Tooltip("Naik karena aksi kotor. Mencapai ambang = Investigator datang (tidak saat Aura Terang).")]
+    public float kecurigaan = 0f;
+    public float ambangKecurigaan = 50f;
 
     private void Awake()
     {
@@ -43,6 +45,7 @@ public class WorldDirectorAI : MonoBehaviour
             else if (evt.category == GameEvent.EventCategory.Negatif)
                 weight *= Mathf.Lerp(2f, 0.3f, t);
             // Event "Aneh" bobotnya tetap
+            if (evt.hanyaAuraGelap && aura >= 0f) weight = 0f;
 
             weights.Add(weight);
             totalWeight += weight;
@@ -60,11 +63,20 @@ public class WorldDirectorAI : MonoBehaviour
 
         return allEvents[0]; // Fallback
     }
-    // Kedatangan natural. Sementara pakai peluang, sampai sistem Kecurigaan dibuat.
+    public void TambahKecurigaan(float jumlah)
+    {
+        kecurigaan += jumlah;
+        TrySpawnNaturalInvestigator();
+    }
+
+    // Kedatangan natural. Saat Aura Terang ditunda, kecurigaannya tetap tersimpan.
     public void TrySpawnNaturalInvestigator()
     {
+        if (kecurigaan < ambangKecurigaan) return;
         if (AuraManager.Instance != null && AuraManager.Instance.Category == AuraManager.AuraCategory.Terang) return;
-        if (Random.value < peluangInvestigator) SpawnInvestigator();
+
+        kecurigaan -= ambangKecurigaan;
+        SpawnInvestigator();
     }
 
     public void SpawnInvestigator()
@@ -75,6 +87,7 @@ public class WorldDirectorAI : MonoBehaviour
 
             for (int i = 0; i < totalToSpawn; i++)
             {
+                if (MakhlukAI.TakutiSatu()) continue; // Makhluk penjaga mengusirnya
                 Vector3 spawnPos = new Vector3(15f, 10f + (i * 2f), 0f); // Kasih jarak dikit biar gak tumpuk
                 Instantiate(investigatorPrefab, spawnPos, Quaternion.identity);
             }

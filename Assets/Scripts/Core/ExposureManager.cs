@@ -27,7 +27,7 @@ public class ExposureManager : MonoBehaviour
 
         if (activeInvestigators > 0 && currentExposure < 100f)
         {
-            currentExposure += ratePerInvestigator * activeInvestigators * Time.deltaTime;
+            currentExposure += ratePerInvestigator * activeInvestigators * (1f - StaffAI.RedamEksposur) * Time.deltaTime;
             currentExposure = Mathf.Clamp(currentExposure, 0f, 100f);
             OnExposureChanged?.Invoke(currentExposure);
         }

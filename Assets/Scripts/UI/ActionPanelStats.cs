@@ -8,6 +8,7 @@ public class ActionPanelStats : MonoBehaviour
     public TextMeshProUGUI textLectureInfo;
     public TextMeshProUGUI textStaffInfo;
     public TextMeshProUGUI textInvInfo;
+    public UnityEngine.UI.Button btnKorbankan;
 
     // Update dipanggil setiap frame selama panel aktif
     private void OnEnable()
@@ -23,6 +24,10 @@ public class ActionPanelStats : MonoBehaviour
     private void UpdateUI()
     {
         if (GameManager.Instance == null || ActionManager.Instance == null) return;
+
+        if (btnKorbankan != null)
+            btnKorbankan.interactable = DirtyActionManager.Instance != null && DirtyActionManager.Instance.BisaAksiKotor()
+                && ResourceManager.Instance.HumanCount > 0;
 
         // 1. INFO IKLAN
         if (textAdsInfo != null)
@@ -62,6 +67,9 @@ public class ActionPanelStats : MonoBehaviour
             textInvInfo.text = $"Investigator: {activeCount}\n" +
                                $"Suap: {currentBribeCost} (Total: {ActionManager.Instance.jumlahSuapInv})\n" +
                                $"<color=red>Datang Berikutnya: {nextSpawnCount}</color>";
+
+            if (WorldDirectorAI.Instance != null)
+                textInvInfo.text += $"\nKecurigaan: {WorldDirectorAI.Instance.kecurigaan:F0}/{WorldDirectorAI.Instance.ambangKecurigaan:F0}";
         }
     }
 }

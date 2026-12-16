@@ -1,6 +1,92 @@
+using System.Collections.Generic;
 using UnityEngine;
+using TMPro;
 
+// Satu kelas untuk semua gedung; bedanya ada di BuildingData
 public class Building : MonoBehaviour
 {
-    // Kosong aja dulu, ini cuma buat nandain kalau objek ini adalah gedung
+    public const int LevelMaks = 3;
+    public static readonly List<Building> Semua = new List<Building>();
+
+    public BuildingData data;
+    public int level = 1;
+    public bool awal; // Gedung bawaan sejak game dimulai
+
+    private TextMeshPro label;
+
+    private void OnEnable() => Semua.Add(this);
+    private void OnDisable() => Semua.Remove(this);
+    private void Start() => Terapkan();
+
+    public int Kapasitas => data != null ? data.capacity * level : 0;
+    public int AuraHarian => data != null ? data.auraPerDay * level : 0;
+    public int BiayaUpgrade => data.cost * level;
+
+    public static int TotalKapasitas(BuildingType tipe)
+    {
+        int total = 0;
+        foreach (var b in Semua)
+            if (b.data != null && b.data.type == tipe) total += b.Kapasitas;
+        return total;
+    }
+
+    // Tempat tinggal dosen + staf
+    public static int KapasitasHunian => TotalKapasitas(BuildingType.Rumah) + TotalKapasitas(BuildingType.KantorRektor);
+
+    public static bool Ada(BuildingType tipe) => Semua.Exists(b => b.data != null && b.data.type == tipe);
+
+    public static bool Kosong(Vector2 posisi, Vector2Int ukuran, Building abaikan = null)
+    {
+        foreach (var b in Semua)
+        {
+            if (b == abaikan || b.data == null) continue;
+            Vector2 p = b.transform.position;
+            if (Mathf.Abs(p.x - posisi.x) < (ukuran.x + b.data.size.x) * 0.5f &&
+                Mathf.Abs(p.y - posisi.y) < (ukuran.y + b.data.size.y) * 0.5f) return false;
+        }
+        return true;
+    }
+
+    public void Terapkan()
+    {
+        if (data == null) return;
+
+        name = data.buildingName;
+        transform.localScale = new Vector3(data.size.x, data.size.y, 1f);
+
+        SpriteRenderer sr = GetComponent<SpriteRenderer>();
+        if (sr != null)
+        {
+            sr.color = data.warna;
+            sr.sortingOrder = -5; // NPC digambar di atas gedung
+        }
+
+        if (label == null)
+        {
+            label = new GameObject("Label").AddComponent<TextMeshPro>();
+            label.transform.SetParent(transform, false);
+            label.alignment = TextAlignmentOptions.Center;
+            label.fontSize = 2.5f;
+            label.sortingOrder = -4;
+        }
+        label.transform.localScale = new Vector3(1f / data.size.x, 1f / data.size.y, 1f);
+        label.rectTransform.sizeDelta = data.size;
+        label.text = level > 1 ? $"{data.buildingName}\nLv {level}" : data.buildingName;
+    }
+
+    // Efek harian, dipanggil GameManager tiap Pagi
+    public static void EfekHarian()
+    {
+        int aura = 0;
+        foreach (var b in Semua) aura += b.AuraHarian;
+        if (aura != 0 && AuraManager.Instance != null) AuraManager.Instance.AddAura(aura);
+
+        // Ruang Dosen: dosen yang kebagian tempat jadi sedikit lebih patuh
+        int jatah = TotalKapasitas(BuildingType.RuangDosen);
+        foreach (var d in FindObjectsByType<LecturerAI>(FindObjectsInactive.Exclude))
+        {
+            if (jatah-- <= 0) break;
+            if (d.compliance < 100f) d.compliance = Mathf.Min(100f, d.compliance + 5f);
+        }
+    }
 }

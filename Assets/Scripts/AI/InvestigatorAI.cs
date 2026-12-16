@@ -5,6 +5,7 @@ public class InvestigatorAI : MonoBehaviour
     [SerializeField] private float moveSpeed = 3f;
     private Rigidbody2D rb;
     private bool isInvestigating = false;
+    private bool terdaftar = false;
 
     private void Awake()
     {
@@ -17,6 +18,7 @@ public class InvestigatorAI : MonoBehaviour
         if (ExposureManager.Instance != null)
         {
             ExposureManager.Instance.RegisterInvestigator();
+            terdaftar = true;
         }
     }
 
@@ -47,7 +49,8 @@ public class InvestigatorAI : MonoBehaviour
     // Fungsi ini dipanggil saat investigator dihapus/diusir
     private void OnDestroy()
     {
-        if (ExposureManager.Instance != null)
+        // Hanya yang sempat terdaftar yang boleh mengurangi hitungan
+        if (terdaftar && ExposureManager.Instance != null)
         {
             ExposureManager.Instance.UnregisterInvestigator();
         }

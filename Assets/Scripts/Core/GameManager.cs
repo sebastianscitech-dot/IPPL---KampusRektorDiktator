@@ -10,6 +10,7 @@ public class GameManager : MonoBehaviour
     public WorldDirectorAI worldDirectorAI;
 
     public EventPopupUI eventPopupUI;
+    public LaporanHarianUI laporanHarian;
 
     public static GameManager Instance { get; private set; }
 
@@ -92,9 +93,13 @@ public class GameManager : MonoBehaviour
         if (RecruitmentManager.Instance != null)
             RecruitmentManager.Instance.ProcessPendingHires();
 
+        if (newPhase == GamePhase.Starting && laporanHarian != null) laporanHarian.MulaiHari();
+
         if (newPhase == GamePhase.Pagi)
         {
             SpawnStudents();
+            Building.EfekHarian();
+            if (AksiTambahan.Instance != null) AksiTambahan.Instance.KedatanganHomeless();
             // SpawnStaff();
             // TriggerLecturerWork();
             GenerateNewCandidates();
@@ -111,6 +116,12 @@ public class GameManager : MonoBehaviour
         {
             PaySalaries();
             TriggerLecturerWork(true); // Dosen Night Owl ngajar Malam
+
+            if (laporanHarian != null && !IsGameOver)
+            {
+                IsEventActive = true; // Tahan permainan selama laporan dibaca
+                laporanHarian.Tampilkan();
+            }
         }
     }
     private void GenerateNewCandidates()
@@ -122,7 +133,11 @@ public class GameManager : MonoBehaviour
     {
         if (studentPrefab == null) return;
 
-        for (int i = 0; i < studentSpawnAmount; i++) // Ganti angka 3 jadi studentSpawnAmount
+        // Mahasiswa hanya datang selama masih ada bangku di Kelas
+        int bangku = Building.TotalKapasitas(BuildingType.Kelas);
+        if (ResourceManager.Instance != null) bangku -= ResourceManager.Instance.HumanCount;
+
+        for (int i = 0; i < Mathf.Min(studentSpawnAmount, bangku); i++)
         {
             Vector2 spawnPos = new Vector2(UnityEngine.Random.Range(-5f, 5f), UnityEngine.Random.Range(-5f, 5f));
             Instantiate(studentPrefab, spawnPos, Quaternion.identity);
@@ -158,6 +173,21 @@ public class GameManager : MonoBehaviour
     private void PaySalaries()
     {
         int totalSalary = (lecturerCount * salaryPerLecturer) + (staffCount * salaryPerStaff);
+
+        // Jadwal gaji: kalau tidak dibayar harian, gaji ditumpuk dan orang-orang mulai gelisah
+        AksiTambahan jadwal = AksiTambahan.Instance;
+        if (jadwal != null)
+        {
+            jadwal.gajiTertunda += totalSalary;
+            if (CurrentDay % jadwal.intervalGaji != 0)
+            {
+                foreach (var d in FindObjectsByType<LecturerAI>(FindObjectsInactive.Exclude)) d.ReduceCompliance(3f);
+                foreach (var s in FindObjectsByType<StaffAI>(FindObjectsInactive.Exclude)) s.UbahLoyalitas(-3f);
+                return;
+            }
+            totalSalary = jadwal.gajiTertunda;
+            jadwal.gajiTertunda = 0;
+        }
         if (totalSalary <= 0) return;
 
         // Gaji dipotong sekali. Uang boleh minus (utang), lihat ProcessDailyDebt.
@@ -173,6 +203,7 @@ public class GameManager : MonoBehaviour
             {
                 dosen.ReduceCompliance(40f); // Turun 40 poin tiap nunggak gaji
             }
+            foreach (var staf in FindObjectsByType<StaffAI>(FindObjectsInactive.Exclude)) staf.UbahLoyalitas(-25f);
         }
     }
 
@@ -207,7 +238,7 @@ public class GameManager : MonoBehaviour
 
         // Asumsi: 1 Mahasiswa bayar UKT 50 per hari
         int uktPerMahasiswa = 50;
-        int totalUKT = ResourceManager.Instance.HumanCount * uktPerMahasiswa;
+        int totalUKT = Mathf.RoundToInt(ResourceManager.Instance.HumanCount * uktPerMahasiswa * (1f + StaffAI.BonusUKT));
 
         if (totalUKT > 0)
         {
@@ -234,6 +265,7 @@ public class GameManager : MonoBehaviour
             case GamePhase.Malam:
                 CurrentDay++;
                 ProcessDailyDebt(); // TAMBAHKAN INI: Cek utang tiap ganti hari
+                if (!IsGameOver) CekKehabisanManusia();
                 if (!IsGameOver) SetPhase(GamePhase.Starting); // Cegah ganti fase kalau udah mati
                 break;
         }
@@ -262,6 +294,16 @@ public class GameManager : MonoBehaviour
         }
     }
 
+    // Setelah hari ke-3, kampus tanpa mahasiswa, dosen, dan staf = kalah
+    private void CekKehabisanManusia()
+    {
+        int antre = RecruitmentManager.Instance != null
+            ? RecruitmentManager.Instance.PendingLecturers.Count + RecruitmentManager.Instance.PendingStaff.Count : 0;
+
+        if (CurrentDay > 3 && ResourceManager.Instance.HumanCount <= 0 && lecturerCount <= 0 && staffCount <= 0 && antre == 0)
+            TriggerGameOver("KEHABISAN MANUSIA: Kampusmu kosong!");
+    }
+
     public void BuyAds()
     {
         if (ResourceManager.Instance.SpendMoney(adsCost))
@@ -280,6 +322,9 @@ public class GameManager : MonoBehaviour
     public void SetData(int savedDay, string savedPhase)
     {
         isLoading = true;
+        if (eventPopupUI != null) eventPopupUI.Tutup();
+        if (laporanHarian != null) laporanHarian.Sembunyikan();
+        IsEventActive = false;
         CurrentDay = savedDay;
         if (System.Enum.TryParse(savedPhase, out GamePhase phase))
         {
@@ -303,6 +348,8 @@ public class GameManager : MonoBehaviour
         IsGameOver = true;
         IsEventActive = false; // Matikan event biar gak nyangkut
         Debug.LogError($"[GAME OVER] {reason}");
+        if (laporanHarian != null) laporanHarian.Sembunyikan();
+        if (eventPopupUI != null) eventPopupUI.panelUtama.SetActive(false);
 
         if (gameOverPanel != null)
         {

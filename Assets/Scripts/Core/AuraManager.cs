@@ -22,6 +22,8 @@ public class AuraManager : MonoBehaviour
     {
         if (Instance != null && Instance != this) Destroy(gameObject);
         else Instance = this;
+
+        UpdateCategory(); // Kalau tidak, default enum-nya terbaca Terang
     }
 
     public void AddAura(float amount)

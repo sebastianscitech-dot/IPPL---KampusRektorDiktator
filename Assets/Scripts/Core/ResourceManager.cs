@@ -19,6 +19,10 @@ public class ResourceManager : MonoBehaviour
 
     public event Action OnResourceChanged;
 
+    // Akumulasi untuk laporan harian
+    public int TotalMasuk { get; private set; }
+    public int TotalKeluar { get; private set; }
+
     private void Awake()
     {
         if (Instance != null && Instance != this) Destroy(gameObject);
@@ -35,6 +39,7 @@ public class ResourceManager : MonoBehaviour
     public void AddMoney(int amount)
     {
         Money += amount;
+        TotalMasuk += amount;
         OnResourceChanged?.Invoke();
     }
 
@@ -48,6 +53,7 @@ public class ResourceManager : MonoBehaviour
         if (Money >= amount && amount >= 0) // Biaya gak minus
         {
             Money -= amount;
+            TotalKeluar += amount;
             if (Money < 0) Money = 0;
             OnResourceChanged?.Invoke();
             return true;
@@ -58,6 +64,7 @@ public class ResourceManager : MonoBehaviour
     public void ForceSpendMoney(int amount)
     {
         Money -= amount;
+        TotalKeluar += amount;
         OnResourceChanged?.Invoke();
     }
 

@@ -12,7 +12,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a618f95acd64b774f807f1f7b21abf0d, type: 3}
   m_Name: KelasData
   m_EditorClassIdentifier: Assembly-CSharp::BuildingData
-  buildingName: 
+  type: 0
+  buildingName: Kelas
   cost: 50
-  size: {x: 1, y: 1}
+  size: {x: 2, y: 2}
+  capacity: 10
   auraPerDay: 0
+  warna: {r: 0.75, g: 0.45, b: 0.2, a: 1}
+  keterangan: Menampung 10 mahasiswa

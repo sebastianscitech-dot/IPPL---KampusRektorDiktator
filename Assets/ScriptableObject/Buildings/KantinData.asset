@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a618f95acd64b774f807f1f7b21abf0d, type: 3}
+  m_Name: KantinData
+  m_EditorClassIdentifier: Assembly-CSharp::BuildingData
+  type: 1
+  buildingName: Kantin
+  cost: 100
+  size: {x: 2, y: 2}
+  capacity: 0
+  auraPerDay: 3
+  warna: {r: 0.8, g: 0.25, b: 0.25, a: 1}
+  keterangan: Aura +3 tiap hari

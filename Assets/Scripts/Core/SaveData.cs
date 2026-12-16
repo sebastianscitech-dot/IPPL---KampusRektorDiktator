@@ -10,6 +10,9 @@ public class StudentData
 [Serializable]
 public class BuildingSaveData
 {
+    public BuildingType type;
+    public int level;
+    public bool awal;
     public float posX;
     public float posY;
 }
@@ -22,6 +25,9 @@ public class LecturerSaveData
     public float auraPerDay;
     public bool canWorkNight;
     public bool isStriking;
+    public int hariTerakhirDikurung;
+    public int hariMenginap;
+    public int hariBonus;
     public float posX;
     public float posY;
 }
@@ -32,6 +38,9 @@ public class StaffSaveData
     public string name;
     public StaffType type;
     public int salary;
+    public float loyalitas;
+    public int hariMenginap;
+    public int hariBonus;
     public float posX;
     public float posY;
 }
@@ -56,6 +65,13 @@ public class SaveData
     public int totalAds;
     public int bribeCount;
     public int investigatorSpawnBonus;
+    public float kecurigaan;
+    public int intervalGaji;
+    public int gajiTertunda;
+    public int hariTraktir;
+    public LecturerData[] dosenMati;
+    public StudentData[] homeless; // hanya posisi
+    public StudentData[] makhluk;  // hanya posisi
     public StudentData[] investigators; // hanya posisi
     public LecturerSaveData[] lecturers;
     public StaffSaveData[] staffs;

@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 using TMPro; // Untuk Input Field
 
 public class AuthManager : MonoBehaviour
@@ -7,8 +8,33 @@ public class AuthManager : MonoBehaviour
     [Header("UI References")]
     public TMP_InputField inputNama;
 
+    public Button btnLanjutkan;
+
+    private void Start()
+    {
+        inputNama.text = PlayerPrefs.GetString("RektorName", "");
+        if (btnLanjutkan != null) btnLanjutkan.interactable = System.IO.File.Exists(SaveSystem.LokasiSave);
+    }
+
+    public void Lanjutkan()
+    {
+        SaveSystem.muatSaatMulai = true;
+        SceneManager.LoadScene("Gameplay");
+    }
+
+    public void Keluar()
+    {
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#else
+        Application.Quit();
+#endif
+    }
+
     public void Login()
     {
+        SaveSystem.muatSaatMulai = false;
+
         // Ambil teks dari input field
         string namaRektor = inputNama.text;
 

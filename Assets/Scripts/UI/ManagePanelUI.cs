@@ -20,6 +20,7 @@ public class ManagePanelUI : MonoBehaviour
     public GameObject cardDosenAktifPrefab;
     public Button btnFireDosen;
     public Button btnAppeaseDosen;
+    public Button btnKurungDosen;
     public int appeaseCost = 100; // Samakan dengan teks tombol Bujuk
 
     [Header("Hire Staff")] // TAMBAHAN
@@ -157,15 +158,31 @@ public class ManagePanelUI : MonoBehaviour
     // --- UPDATE TOMBOL ---
     private void UpdateButtons()
     {
-        if (btnHireDosen != null) btnHireDosen.interactable = (selectedCandidate != null);
+        bool adaTempat = RecruitmentManager.Instance != null && RecruitmentManager.Instance.AdaTempatTinggal;
+        LabelHire(btnHireDosen, ref labelHireDosen, adaTempat);
+        LabelHire(btnHireStaff, ref labelHireStaff, adaTempat);
+        if (btnHireDosen != null) btnHireDosen.interactable = (selectedCandidate != null && adaTempat);
         if (btnFireDosen != null) btnFireDosen.interactable = (selectedActiveLecturer != null);
         if (btnAppeaseDosen != null) btnAppeaseDosen.interactable = (selectedActiveLecturer != null && selectedActiveLecturer.isStriking);
 
-        if (btnHireStaff != null) btnHireStaff.interactable = (selectedStaffCandidate != null);
+        if (btnKurungDosen != null) btnKurungDosen.interactable = (DirtyActionManager.Instance != null && DirtyActionManager.Instance.BisaKurung(selectedActiveLecturer));
+
+        if (btnHireStaff != null) btnHireStaff.interactable = (selectedStaffCandidate != null && adaTempat);
         if (btnFireStaff != null) btnFireStaff.interactable = (selectedActiveStaff != null);
     }
 
     // --- EKSEKUSI TOMBOL ---
+    private string labelHireDosen, labelHireStaff;
+
+    private void LabelHire(Button tombol, ref string asli, bool adaTempat)
+    {
+        if (tombol == null) return;
+        var teks = tombol.GetComponentInChildren<TMPro.TMP_Text>(true);
+        if (teks == null) return;
+        if (asli == null) asli = teks.text;
+        teks.text = adaTempat ? asli : "Rumah penuh";
+    }
+
     public void ExecuteHire() { if (selectedCandidate != null && RecruitmentManager.Instance.TryHireLecturer(selectedCandidate)) { ClearSelection(); Invoke("RefreshUI", 0.05f); } }
     public void ExecuteFire() { if (selectedActiveLecturer != null) { Destroy(selectedActiveLecturer.gameObject); GameManager.Instance.lecturerCount--; ClearSelection(); Invoke("RefreshUI", 0.05f); } }
     public void ExecuteAppease()
@@ -181,6 +198,15 @@ public class ManagePanelUI : MonoBehaviour
         else
         {
             Debug.LogWarning("Uang tidak cukup untuk membujuk dosen!");
+        }
+    }
+
+    public void ExecuteKurung()
+    {
+        if (DirtyActionManager.Instance != null && DirtyActionManager.Instance.KurungDosen(selectedActiveLecturer))
+        {
+            ClearSelection();
+            Invoke("RefreshUI", 0.05f);
         }
     }
 
