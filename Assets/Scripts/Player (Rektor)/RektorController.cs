@@ -58,6 +58,13 @@ public class RektorController : MonoBehaviour
             if (!PetaKampus.BisaLewat(p + new Vector2(v.x * dt, 0f))) v.x = 0f;
             if (!PetaKampus.BisaLewat(p + new Vector2(0f, v.y * dt))) v.y = 0f;
         }
+        // Gedung juga tidak bisa ditembus. Kalau sudah terlanjur di dalam, dibiarkan keluar.
+        if (!Building.Menutupi(p))
+        {
+            if (Building.Menutupi(p + new Vector2(v.x * dt, 0f))) v.x = 0f;
+            if (Building.Menutupi(p + new Vector2(0f, v.y * dt))) v.y = 0f;
+            if (Building.Menutupi(p + v * dt)) v = Vector2.zero;
+        }
         rb.linearVelocity = v;
     }
 }

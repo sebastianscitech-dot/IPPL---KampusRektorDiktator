@@ -123,4 +123,34 @@ public class AturanTests
         Assert.AreEqual(0f, Aturan.BobotEvent(GameEvent.Jalur.Gelap, 10f, 1f, 50f));
         Assert.AreEqual(3f, Aturan.BobotEvent(GameEvent.Jalur.Gelap, 10f, 1f, -50f));
     }
+
+    [Test]
+    public void Eksposur_NaikSesuaiJumlahPenyelidikDanMentok()
+    {
+        Assert.AreEqual(12f, Aturan.Eksposur(10f, 0.5f, 2, 0f, 2f), 0.001f);
+        Assert.AreEqual(11f, Aturan.Eksposur(10f, 0.5f, 2, 0.5f, 2f), 0.001f);
+        Assert.AreEqual(100f, Aturan.Eksposur(99f, 0.5f, 10, 0f, 5f), 0.001f);
+    }
+
+    [Test]
+    public void KondisiKalah()
+    {
+        Assert.IsFalse(Aturan.Dipenjara(99.9f));
+        Assert.IsTrue(Aturan.Dipenjara(100f));
+        Assert.IsFalse(Aturan.Bangkrut(2));
+        Assert.IsTrue(Aturan.Bangkrut(3));
+        Assert.IsFalse(Aturan.KehabisanManusia(3, 0, 0, 0, 0)); // masa tenggang
+        Assert.IsTrue(Aturan.KehabisanManusia(4, 0, 0, 0, 0));
+        Assert.IsFalse(Aturan.KehabisanManusia(4, 0, 0, 0, 1)); // masih ada yang dalam perjalanan
+    }
+
+    [Test]
+    public void PaketIklan_LebihMurahDariSatuanTapiTetapNaik()
+    {
+        Assert.AreEqual(50, Aturan.HargaPaket(50, 0, 0, out int sesudah));
+        Assert.AreEqual(100, sesudah);
+        Assert.AreEqual(135, Aturan.HargaPaket(50, 0, 1, out sesudah)); // (50+100) - 10%
+        Assert.AreEqual(200, sesudah);
+    }
 }
+

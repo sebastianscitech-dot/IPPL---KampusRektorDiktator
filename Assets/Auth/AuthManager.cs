@@ -36,7 +36,9 @@ public class AuthManager : MonoBehaviour
         SceneManager.LoadScene("Gameplay");
     });
 
-    public void Keluar()
+    public void Keluar() => Konfirmasi.Tampil("Keluar dari game?", "Keluar", Tutup);
+
+    private static void Tutup()
     {
 #if UNITY_EDITOR
         UnityEditor.EditorApplication.isPlaying = false;

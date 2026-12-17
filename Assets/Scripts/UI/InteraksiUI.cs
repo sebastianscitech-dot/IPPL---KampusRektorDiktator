@@ -25,6 +25,11 @@ public class InteraksiUI : MonoBehaviour
     private void Update()
     {
         if (Keyboard.current == null) return;
+        if (Konfirmasi.Terbuka)
+        {
+            if (Keyboard.current.escapeKey.wasPressedThisFrame) Konfirmasi.Tutup();
+            return;
+        }
         if (Keyboard.current.escapeKey.wasPressedThisFrame) TekanEsc();
 
         GameManager gm = GameManager.Instance;
@@ -227,13 +232,14 @@ public class InteraksiUI : MonoBehaviour
                 Tambah("Paksa Menginap", extra.BisaMenginap(d), () => extra.PaksaMenginap(d));
                 Tambah($"Kurung (+{dirty.uangKurungDosen})", dirty.BisaKurung(d), () => dirty.KurungDosen(d));
                 Tambah("Habisi", kotor, () => { extra.Habisi(d); Tutup(); });
-                Tambah("Pecat", true, () =>
+                Tambah("Pecat", true, () => Konfirmasi.Tampil($"Pecat {d.lecturerName}?\nTidak bisa dibatalkan.", "Pecat", () =>
                 {
+                    if (d == null) return;
                     d.gameObject.SetActive(false);
                     Destroy(d.gameObject);
                     GameManager.Instance.lecturerCount--;
                     Tutup();
-                });
+                }));
                 break;
 
             case StaffAI s:
@@ -242,17 +248,25 @@ public class InteraksiUI : MonoBehaviour
                 Tambah("Ganti Profesi", true, () => extra.GantiProfesi(s));
                 Tambah("Paksa Menginap", extra.BisaMenginap(s), () => extra.PaksaMenginap(s));
                 Tambah("Hapus Memori", kotor, () => extra.HapusMemori(s));
-                Tambah("Pecat", true, () =>
+                Tambah("Pecat", true, () => Konfirmasi.Tampil($"Pecat {s.staffName}?\nTidak bisa dibatalkan.", "Pecat", () =>
                 {
+                    if (s == null) return;
                     s.gameObject.SetActive(false);
                     Destroy(s.gameObject);
                     GameManager.Instance.staffCount--;
                     Tutup();
-                });
+                }));
                 break;
 
             case StudentAI m:
                 textInfo.text = "Membayar UKT tiap hari.\nAksi kotor hanya saat Siang atau Malam." + (m.Spesial ? "\nBerbintang: aman dari pilihan acak." : "");
+                Tambah(m.Diskors ? "Sedang diskors" : $"Skors ({Aturan.LamaSkors} hari)", !m.Diskors, () => Konfirmasi.Tampil(
+                    $"Skors mahasiswa ini {Aturan.LamaSkors} hari?\nIa pergi dari kampus dan tidak membayar UKT.", "Skors", () =>
+                    {
+                        if (m == null) return;
+                        m.Skors();
+                        Tutup();
+                    }));
                 Tambah(m.Spesial ? "Hapus Bintang" : "Beri Bintang", true, () => m.SetSpesial(!m.Spesial));
                 Tambah(DirtyActionManager.AuraGelap ? $"Korbankan (+{dirty.uangKorban})" : "Korbankan (butuh Aura Gelap)", dirty.BisaKorban, () => { dirty.Korbankan(m); Tutup(); });
                 Tambah("Jadikan Makhluk", kotor, () => { extra.JadikanMakhluk(m); Tutup(); });
@@ -316,7 +330,7 @@ public class InteraksiUI : MonoBehaviour
         bool maks = b.level >= Building.LevelMaks;
         Tambah(maks ? "Level Maksimal" : $"Upgrade ({harga})", !maks && fase != GameManager.GamePhase.Malam && uang >= harga, () => bm.UpgradeGedung(b));
         if (b.data.type != BuildingType.KantorRektor)
-            Tambah("Hancurkan", fase != GameManager.GamePhase.Siang, () => { bm.HancurkanGedung(b); Tutup(); });
+            Tambah("Hancurkan", fase != GameManager.GamePhase.Siang, () => bm.HancurkanGedung(b, Tutup));
     }
 
     private static string Menginap(HumanAI orang) =>

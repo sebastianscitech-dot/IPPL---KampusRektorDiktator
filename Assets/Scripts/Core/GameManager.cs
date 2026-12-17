@@ -143,7 +143,7 @@ public class GameManager : MonoBehaviour
         //    TriggerGameOver("BANGKRUT: Utang menumpuk tak terbayar!");
 
         // TAMBAHAN: Cek Eksposur
-        if (ExposureManager.Instance != null && ExposureManager.Instance.Exposure >= 100f)
+        if (ExposureManager.Instance != null && Aturan.Dipenjara(ExposureManager.Instance.Exposure))
         {
             TriggerGameOver("DIPENJARA: Eksposur mencapai 100%!");
         }
@@ -368,7 +368,7 @@ public class GameManager : MonoBehaviour
     {
         if (ResourceManager.Instance == null) return;
 
-        int totalUKT = Aturan.UKT(ResourceManager.Instance.HumanCount, StaffAI.BonusUKT);
+        int totalUKT = Aturan.UKT(ResourceManager.Instance.HumanCount - StudentAI.JumlahDiskors, StaffAI.BonusUKT);
         if (EventBerlangsung.Instance != null) totalUKT = Mathf.RoundToInt(totalUKT * EventBerlangsung.Instance.PengaliUKT);
 
         if (totalUKT > 0)
@@ -409,7 +409,7 @@ public class GameManager : MonoBehaviour
             daysInDebt++;
             Debug.LogWarning($"<color=orange>PERINGATAN!</color> Kampus dalam bahaya bangkrut. Sisa waktu: {3 - daysInDebt} hari lagi!");
 
-            if (daysInDebt >= 3)
+            if (Aturan.Bangkrut(daysInDebt))
             {
                 TriggerGameOver("BANGKRUT: Kampus tidak bisa membayar utang selama 3 hari!");
             }
@@ -431,23 +431,20 @@ public class GameManager : MonoBehaviour
         int antre = RecruitmentManager.Instance != null
             ? RecruitmentManager.Instance.PendingLecturers.Count + RecruitmentManager.Instance.PendingStaff.Count : 0;
 
-        if (CurrentDay > 3 && ResourceManager.Instance.HumanCount <= 0 && lecturerCount <= 0 && staffCount <= 0 && antre == 0)
+        if (Aturan.KehabisanManusia(CurrentDay, ResourceManager.Instance.HumanCount, lecturerCount, staffCount, antre))
             TriggerGameOver("KEHABISAN MANUSIA: Kampusmu kosong!");
     }
 
-    public void BuyAds()
+    public bool BuyAds(int paket = 0)
     {
-        if (ResourceManager.Instance.SpendMoney(Harga(adsCost)))
-        {
-            studentSpawnAmount++;
-            totalAds += 1;
-            adsCost += 50 * totalAds;
-            Debug.Log($"<color=cyan>Iklan dibeli!</color> Mahasiswa per hari jadi {studentSpawnAmount}. Harga iklan selanjutnya: {adsCost}");
-        }
-        else
-        {
-            Debug.LogWarning("Uang tidak cukup buat beli iklan!");
-        }
+        int harga = Aturan.HargaPaket(adsCost, totalAds, paket, out int hargaSesudah);
+        if (!ResourceManager.Instance.SpendMoney(Harga(harga))) return false;
+
+        studentSpawnAmount += Aturan.TambahPaket[paket];
+        totalAds += Aturan.TambahPaket[paket];
+        adsCost = hargaSesudah;
+        Debug.Log($"<color=cyan>Iklan dibeli!</color> Mahasiswa per hari jadi {studentSpawnAmount}.");
+        return true;
     }
 
     public void SetData(int savedDay, string savedPhase)
@@ -477,6 +474,15 @@ public class GameManager : MonoBehaviour
         staffCount = data.staffs.Length;
     }
 
+    private string Statistik()
+    {
+        ResourceManager r = ResourceManager.Instance;
+        return $"Bertahan sampai hari ke-{CurrentDay}\n" +
+            $"Uang: {r.Money}   Mahasiswa: {r.HumanCount}\n" +
+            $"Dosen: {lecturerCount}   Staf: {staffCount}\n" +
+            $"Aura: {AuraManager.Instance.Aura:F0}   Eksposur: {ExposureManager.Instance.Exposure:F0}%";
+    }
+
     private void TriggerGameOver(string reason)
     {
         if (Sandbox.Aktif && !Sandbox.BisaKalah) return; // Sandbox tidak bisa kalah, kecuali diaktifkan
@@ -491,7 +497,7 @@ public class GameManager : MonoBehaviour
         {
             gameOverPanel.SetActive(true);
             // TAMBAHKAN INI: Ubah teks penyebab kematian
-            if (textGameOverReason != null) textGameOverReason.text = reason;
+            if (textGameOverReason != null) textGameOverReason.text = reason + "\n\n<size=60%>" + Statistik() + "</size>";
         }
 
         Time.timeScale = 0f;

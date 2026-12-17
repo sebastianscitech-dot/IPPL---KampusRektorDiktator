@@ -44,6 +44,18 @@ public class Building : MonoBehaviour
     // Tempat tinggal dosen + staf
     public static int KapasitasHunian => TotalKapasitas(BuildingType.Rumah) + TotalKapasitas(BuildingType.KantorRektor);
 
+    // Tapak gedung, sedikit dikecilkan supaya sela di antara gedung enak dilewati
+    public static bool Menutupi(Vector2 p)
+    {
+        foreach (var b in Semua)
+        {
+            if (b.data == null) continue;
+            Vector2 q = b.transform.position;
+            if (Mathf.Abs(p.x - q.x) < b.data.size.x * 0.5f - 0.15f && Mathf.Abs(p.y - q.y) < b.data.size.y * 0.5f - 0.15f) return true;
+        }
+        return false;
+    }
+
     public static bool Ada(BuildingType tipe) => Semua.Exists(b => b.data != null && b.data.type == tipe);
 
     public static bool Kosong(Vector2 posisi, Vector2Int ukuran, Building abaikan = null)

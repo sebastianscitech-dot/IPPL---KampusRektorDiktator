@@ -28,8 +28,7 @@ public class ExposureManager : MonoBehaviour
 
         if (activeInvestigators > 0 && currentExposure < 100f)
         {
-            currentExposure += ratePerInvestigator * activeInvestigators * (1f - StaffAI.RedamEksposur) * Time.deltaTime;
-            currentExposure = Mathf.Clamp(currentExposure, 0f, 100f);
+            currentExposure = Aturan.Eksposur(currentExposure, ratePerInvestigator, activeInvestigators, StaffAI.RedamEksposur, Time.deltaTime);
             OnExposureChanged?.Invoke(currentExposure);
         }
     }

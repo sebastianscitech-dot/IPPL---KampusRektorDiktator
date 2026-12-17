@@ -6,9 +6,18 @@ public class MenuController : MonoBehaviour
 {
     public void MainLagi() => Pindah("Gameplay");
 
-    public void MenuUtama() => Pindah("MainMenu");
+    public void MenuUtama()
+    {
+        if (SedangBermain) Konfirmasi.Tampil("Kembali ke menu utama?\nKemajuan yang belum disimpan akan hilang.", "Ke Menu", () => Pindah("MainMenu"));
+        else Pindah("MainMenu");
+    }
 
-    public void Keluar()
+    private static bool SedangBermain => GameManager.Instance != null && !GameManager.Instance.IsGameOver;
+
+    public void Keluar() => Konfirmasi.Tampil(
+        SedangBermain ? "Keluar dari game?\nKemajuan yang belum disimpan akan hilang." : "Keluar dari game?", "Keluar", Tutup);
+
+    private static void Tutup()
     {
 #if UNITY_EDITOR
         UnityEditor.EditorApplication.isPlaying = false;

@@ -72,6 +72,8 @@ public class BuildManager : MonoBehaviour
             return;
         }
 
+        if (Konfirmasi.Terbuka) return;
+
         if (Keyboard.current.bKey.wasPressedThisFrame) SetBuildMode(!isBuildMode);
 
         if (!isBuildMode) return;
@@ -102,10 +104,38 @@ public class BuildManager : MonoBehaviour
     {
         if (aktif && !isBuildMode && !KunciTab.Bebas) return; // Tab lain masih terbuka
         isBuildMode = aktif;
+        TampilkanGrid(aktif);
         Batal();
         if (!aktif) SembunyikanBayangan();
         OnBuildModeToggled?.Invoke(isBuildMode);
         Debug.Log($"Build Mode: {(isBuildMode ? "AKTIF" : "MATI")}");
+    }
+
+    private SpriteRenderer grid;
+
+    // Garis petak di seluruh lahan selama mode bangun
+    private void TampilkanGrid(bool tampil)
+    {
+        if (grid == null)
+        {
+            if (!tampil) return;
+            const int n = 32;
+            var t = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Repeat };
+            var warna = new Color32[n * n];
+            for (int i = 0; i < n; i++) warna[i] = warna[i * n] = new Color32(255, 255, 255, 60);
+            t.SetPixels32(warna);
+            t.Apply();
+
+            Rect k = PetaKampus.Kotak;
+            Vector2 min = new Vector2(Mathf.Floor(k.xMin), Mathf.Floor(k.yMin)), maks = new Vector2(Mathf.Ceil(k.xMax), Mathf.Ceil(k.yMax));
+            grid = new GameObject("GridBangun").AddComponent<SpriteRenderer>();
+            grid.sprite = Sprite.Create(t, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), n, 0, SpriteMeshType.FullRect);
+            grid.drawMode = SpriteDrawMode.Tiled;
+            grid.size = maks - min;
+            grid.transform.position = (min + maks) * 0.5f;
+            grid.sortingOrder = -10; // Di atas tanah, di bawah gedung
+        }
+        grid.gameObject.SetActive(tampil);
     }
 
     private Vector2 PosisiMouse()
@@ -299,12 +329,22 @@ public class BuildManager : MonoBehaviour
         if (Terpilih != null) HancurkanGedung(Terpilih);
     }
 
-    public void HancurkanGedung(Building g)
+    public void HancurkanGedung(Building g, Action sesudah = null)
     {
         if (!BolehBongkar()) return;
         if (g.data.type == BuildingType.KantorRektor && !Sandbox.Aktif) { Lapor("Kantor Rektor tidak bisa dihancurkan"); return; }
 
         int kembali = g.data.cost / 2;
+        Konfirmasi.Tampil($"Hancurkan {g.data.buildingName}?\nUang kembali {kembali}.", "Hancurkan", () =>
+        {
+            if (g == null || !BolehBongkar()) return;
+            Robohkan(g, kembali);
+            sesudah?.Invoke();
+        });
+    }
+
+    private void Robohkan(Building g, int kembali)
+    {
         ResourceManager.Instance.AddMoney(kembali, false);
         g.gameObject.SetActive(false); // Langsung keluar dari daftar gedung
         Destroy(g.gameObject);

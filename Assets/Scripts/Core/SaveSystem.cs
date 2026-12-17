@@ -37,15 +37,15 @@ public class SaveSystem : MonoBehaviour
     public void BukaSimpan() => PilihSlot.Tampil("Simpan ke slot mana?", PilihSlot.Mode.Simpan, slot =>
     {
         Slot = slot;
-        SaveGame();
-        Notifikasi.Kirim(Sandbox.Aktif ? "Sandbox tidak bisa disimpan" : $"Tersimpan di Slot {slot}");
+        bool tersimpan = SaveGame();
+        Notifikasi.Kirim(Sandbox.Aktif ? "Sandbox tidak bisa disimpan"
+            : tersimpan ? $"Tersimpan di Slot {slot}" : "Gagal menyimpan, save lama tidak diubah");
     });
 
     public void BukaMuat() => PilihSlot.Tampil("Muat slot mana?", PilihSlot.Mode.Muat, slot =>
     {
         Slot = slot;
-        LoadGame();
-        Notifikasi.Kirim($"Slot {slot} dimuat");
+        Notifikasi.Kirim(LoadGame() ? $"Slot {slot} dimuat" : $"Slot {slot} rusak, tidak bisa dimuat");
     });
 
     private System.Collections.IEnumerator Start()
@@ -64,9 +64,26 @@ public class SaveSystem : MonoBehaviour
         else Instance = this;
     }
 
-    public void SaveGame()
+    // null kalau slot kosong atau filenya rusak
+    public static SaveData Baca(int slot)
     {
-        if (Sandbox.Aktif) return; // Jangan menimpa permainan normal
+        try
+        {
+            SaveData d = JsonUtility.FromJson<SaveData>(File.ReadAllText(Lokasi(slot)));
+            bool utuh = d != null && d.currentDay >= 1 && d.students != null && d.buildings != null
+                && (d.version < 1 || (d.lecturers != null && d.staffs != null && d.investigators != null
+                    && d.pendingLecturers != null && d.pendingStaff != null));
+            return utuh ? d : null;
+        }
+        catch (System.Exception e) when (e is IOException || e is System.ArgumentException || e is System.UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    public bool SaveGame()
+    {
+        if (Sandbox.Aktif) return false; // Jangan menimpa permainan normal
 
         SaveData data = new SaveData();
 
@@ -92,7 +109,8 @@ public class SaveSystem : MonoBehaviour
                 posX = studentsInScene[i].transform.position.x,
                 posY = studentsInScene[i].transform.position.y,
                 spesial = studentsInScene[i].Spesial,
-                menginapSampai = studentsInScene[i].menginapSampai
+                menginapSampai = studentsInScene[i].menginapSampai,
+                skorsSampai = studentsInScene[i].skorsSampai
             };
         }
 
@@ -115,16 +133,27 @@ public class SaveSystem : MonoBehaviour
         SaveProgress(data);
 
         string json = JsonUtility.ToJson(data, true);
-        File.WriteAllText(LokasiSave, json);
+        try
+        {
+            // Tulis ke file sementara dulu: kalau gagal di tengah jalan, save lama tetap utuh
+            string sementara = LokasiSave + ".tmp";
+            File.WriteAllText(sementara, json);
+            if (File.Exists(LokasiSave)) File.Replace(sementara, LokasiSave, null);
+            else File.Move(sementara, LokasiSave);
+        }
+        catch (System.Exception e) when (e is IOException || e is System.UnauthorizedAccessException)
+        {
+            Debug.LogWarning($"Gagal menyimpan: {e.Message}");
+            return false;
+        }
         Debug.Log($"Game Disimpan! ({data.students.Length} Mahasiswa, {data.buildings.Length} Gedung)");
+        return true;
     }
 
-    public void LoadGame()
+    public bool LoadGame()
     {
-        if (!File.Exists(LokasiSave)) return;
-
-        string json = File.ReadAllText(LokasiSave);
-        SaveData data = JsonUtility.FromJson<SaveData>(json);
+        SaveData data = Baca(Slot);
+        if (data == null) return false;
 
         // Data progres duluan, supaya HUD membaca hitungan utang yang benar
         if (data.version >= 1) LoadProgress(data);
@@ -160,6 +189,7 @@ public class SaveSystem : MonoBehaviour
                 var m = Instantiate(GameManager.Instance.studentPrefab, new Vector3(sData.posX, sData.posY, 0), Quaternion.identity).GetComponent<StudentAI>();
                 m.SetSpesial(sData.spesial);
                 m.menginapSampai = sData.menginapSampai;
+                m.skorsSampai = sData.skorsSampai;
             }
         }
 
@@ -187,6 +217,7 @@ public class SaveSystem : MonoBehaviour
         FindAnyObjectByType<HUDManager>()?.Setel();
 
         Debug.Log("Game Berhasil Dimuat beserta Gedung & Mahasiswanya!");
+        return true;
     }
 
     private static StudentData[] Posisi(Component[] daftar)

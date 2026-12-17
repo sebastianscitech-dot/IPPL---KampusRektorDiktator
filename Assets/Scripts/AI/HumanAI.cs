@@ -63,6 +63,20 @@ public abstract class HumanAI : MonoBehaviour
     protected virtual bool Diam => false;
     protected abstract Vector2 PilihTujuan(GameManager.GamePhase fase);
 
+    // Antrean pathfinding: paling banyak sekian orang menghitung rute per frame
+    private const int JalurPerFrame = 4;
+    private static int frameAntrean, terpakai;
+
+    private static bool AmbilGiliran()
+    {
+        if (frameAntrean != Time.frameCount)
+        {
+            frameAntrean = Time.frameCount;
+            terpakai = 0;
+        }
+        return terpakai++ < JalurPerFrame;
+    }
+
     protected virtual void Update()
     {
         if (rb != null) rb.linearVelocity = Vector2.zero;
@@ -95,7 +109,7 @@ public abstract class HumanAI : MonoBehaviour
         if (jalur == null)
         {
             tunggu -= Time.deltaTime;
-            if (tunggu > 0f) return;
+            if (tunggu > 0f || !AmbilGiliran()) return;
             jalur = Pathfinder.Cari(transform.position, PilihTujuan(gm.CurrentPhase));
             langkah = 0;
         }

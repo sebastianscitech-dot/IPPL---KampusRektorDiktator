@@ -115,6 +115,13 @@ public class DirtyActionManager : MonoBehaviour
     public void BuryEvidence()
     {
         if (GameManager.Instance != null && GameManager.Instance.IsGameOver) return;
+        if (!BisaKubur) return;
+
+        Konfirmasi.Tampil($"Kubur bukti?\nUang -{BiayaKubur} dan {humanCost} mahasiswa hilang selamanya.\nEksposur -{exposureReduction}%.", "Kubur", Kubur);
+    }
+
+    private void Kubur()
+    {
 
         if (ResourceManager.Instance == null || ExposureManager.Instance == null) return;
 

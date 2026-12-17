@@ -18,11 +18,16 @@ public class CameraController : MonoBehaviour
     [SerializeField] private float minZoom = 3f;
     [SerializeField] private float maxZoom = 15f;
 
+    [SerializeField] private float zoomGerak = 1.5f; // Mundur sedikit selagi Rektor berlari
+
     private Camera cam;
+    private float zoomDasar, tambahan, kecepatanZoom;
+    private Rigidbody2D rbRektor;
 
     private void Awake()
     {
         cam = GetComponent<Camera>();
+        zoomDasar = cam.orthographicSize;
     }
 
     private void Update()
@@ -30,8 +35,7 @@ public class CameraController : MonoBehaviour
         float scroll = Mouse.current.scroll.ReadValue().y;
         if (scroll != 0)
         {
-            cam.orthographicSize -= scroll * zoomSpeed * 0.1f;
-            cam.orthographicSize = Mathf.Clamp(cam.orthographicSize, minZoom, maxZoom);
+            zoomDasar = Mathf.Clamp(zoomDasar - scroll * zoomSpeed * 0.1f, minZoom, maxZoom);
         }
     }
 
@@ -72,6 +76,11 @@ public class CameraController : MonoBehaviour
                 transform.position = Vector3.SmoothDamp(transform.position, targetPos, ref cameraVelocity, smoothTime);
             }
         }
+
+        if (rbRektor == null && rektorTarget != null) rbRektor = rektorTarget.GetComponent<Rigidbody2D>();
+        bool lari = !isBuildMode && rbRektor != null && rbRektor.linearVelocity.magnitude > 4f;
+        tambahan = Mathf.SmoothDamp(tambahan, lari ? zoomGerak : 0f, ref kecepatanZoom, 0.4f);
+        cam.orthographicSize = zoomDasar + tambahan;
 
         BatasiKePeta();
     }

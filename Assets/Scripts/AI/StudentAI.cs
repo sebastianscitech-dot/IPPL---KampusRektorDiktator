@@ -5,6 +5,17 @@ public class StudentAI : HumanAI
     // Mahasiswa spesial: tidak pernah terpilih acak untuk dikorbankan
     public bool Spesial { get; private set; }
 
+    [HideInInspector] public int skorsSampai; // Diskors sampai hari ini (termasuk)
+    public bool Diskors => skorsSampai > 0 && GameManager.Instance != null && GameManager.Instance.CurrentDay <= skorsSampai;
+
+    public void Skors() => skorsSampai = GameManager.Instance.CurrentDay + Aturan.LamaSkors - 1;
+
+    // Yang diskors keluar kampus sampai masa skorsnya habis
+    protected override bool Pulang(GameManager.GamePhase fase) => Diskors || base.Pulang(fase);
+
+    public static int JumlahDiskors =>
+        System.Array.FindAll(FindObjectsByType<StudentAI>(FindObjectsInactive.Exclude), m => m.Diskors).Length;
+
     private SpriteRenderer bintang;
     private static Sprite gambarBintang;
 
@@ -26,7 +37,7 @@ public class StudentAI : HumanAI
 
     // Pilihan acak (kubur bukti, event) tidak pernah mengenai yang berbintang
     public static StudentAI[] TanpaBintang() =>
-        System.Array.FindAll(FindObjectsByType<StudentAI>(FindObjectsInactive.Exclude), m => !m.Spesial);
+        System.Array.FindAll(FindObjectsByType<StudentAI>(FindObjectsInactive.Exclude), m => !m.Spesial && !m.Diskors);
 
     public void Hilang()
     {

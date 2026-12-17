@@ -225,7 +225,20 @@ public class ManagePanelUI : MonoBehaviour
     }
 
     public void ExecuteHire() { if (selectedCandidate != null && RecruitmentManager.Instance.TryHireLecturer(selectedCandidate)) { ClearSelection(); Invoke("RefreshUI", 0.05f); } }
-    public void ExecuteFire() { if (selectedActiveLecturer != null) { Destroy(selectedActiveLecturer.gameObject); GameManager.Instance.lecturerCount--; ClearSelection(); Invoke("RefreshUI", 0.05f); } }
+    public void ExecuteFire()
+    {
+        var orang = selectedActiveLecturer;
+        if (orang == null) return;
+        Konfirmasi.Tampil($"Pecat {orang.lecturerName}?\nTidak bisa dibatalkan.", "Pecat", () =>
+        {
+            if (orang == null) return;
+            orang.gameObject.SetActive(false);
+            Destroy(orang.gameObject);
+            GameManager.Instance.lecturerCount--;
+            ClearSelection();
+            Invoke("RefreshUI", 0.05f);
+        });
+    }
     public void ExecuteAppease()
     {
         if (selectedActiveLecturer == null) return;
@@ -252,5 +265,18 @@ public class ManagePanelUI : MonoBehaviour
     }
 
     public void ExecuteHireStaff() { if (selectedStaffCandidate != null && RecruitmentManager.Instance.TryHireStaff(selectedStaffCandidate)) { ClearSelection(); Invoke("RefreshUI", 0.05f); } }
-    public void ExecuteFireStaff() { if (selectedActiveStaff != null) { Destroy(selectedActiveStaff.gameObject); GameManager.Instance.staffCount--; ClearSelection(); Invoke("RefreshUI", 0.05f); } }
+    public void ExecuteFireStaff()
+    {
+        var orang = selectedActiveStaff;
+        if (orang == null) return;
+        Konfirmasi.Tampil($"Pecat {orang.staffName}?\nTidak bisa dibatalkan.", "Pecat", () =>
+        {
+            if (orang == null) return;
+            orang.gameObject.SetActive(false);
+            Destroy(orang.gameObject);
+            GameManager.Instance.staffCount--;
+            ClearSelection();
+            Invoke("RefreshUI", 0.05f);
+        });
+    }
 }

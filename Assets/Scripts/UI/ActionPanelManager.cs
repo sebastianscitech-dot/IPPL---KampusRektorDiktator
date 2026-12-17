@@ -18,7 +18,7 @@ public class ActionPanelManager : MonoBehaviour
             return;
 
         // Baca input Q
-        if (Keyboard.current != null && Keyboard.current.qKey.wasPressedThisFrame)
+        if (Keyboard.current != null && Keyboard.current.qKey.wasPressedThisFrame && !Konfirmasi.Terbuka)
         {
             TogglePanel();
         }

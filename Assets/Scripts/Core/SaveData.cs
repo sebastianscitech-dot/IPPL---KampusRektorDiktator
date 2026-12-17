@@ -5,6 +5,7 @@ public class StudentData
 {
     public bool spesial;
     public int menginapSampai;
+    public int skorsSampai;
     public float posX;
     public float posY;
 }

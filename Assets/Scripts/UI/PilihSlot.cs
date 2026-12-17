@@ -45,7 +45,7 @@ public static class PilihSlot
             bool yakin = false;
 
             Button tombol = Tombol(kotak, $"Slot {slot}: {Ringkasan(slot)}", new Vector2(0f, 110f - (slot - 1) * 100f), new Vector2(680f, 86f));
-            tombol.interactable = isi || mode != Mode.Muat;
+            tombol.interactable = mode != Mode.Muat || SaveSystem.Baca(slot) != null;
             tombol.onClick.AddListener(() =>
             {
                 if (perluYakin && !yakin)
@@ -66,13 +66,12 @@ public static class PilihSlot
 
     private static string Ringkasan(int slot)
     {
-        string path = SaveSystem.Lokasi(slot);
-        if (!File.Exists(path)) return "Kosong";
-        SaveData d = JsonUtility.FromJson<SaveData>(File.ReadAllText(path));
-        return d == null ? "Rusak" : $"Hari {d.currentDay}, Uang {d.money}, Mahasiswa {d.humanCount}";
+        if (!File.Exists(SaveSystem.Lokasi(slot))) return "Kosong";
+        SaveData d = SaveSystem.Baca(slot);
+        return d == null ? "File rusak, tidak bisa dimuat" : $"Hari {d.currentDay}, Uang {d.money}, Mahasiswa {d.humanCount}";
     }
 
-    private static RectTransform Kotak(Transform induk, string nama, Vector2 posisi, Vector2 ukuran, Color warna)
+    internal static RectTransform Kotak(Transform induk, string nama, Vector2 posisi, Vector2 ukuran, Color warna)
     {
         var r = new GameObject(nama, typeof(RectTransform), typeof(Image)).GetComponent<RectTransform>();
         r.SetParent(induk, false);
@@ -82,7 +81,7 @@ public static class PilihSlot
         return r;
     }
 
-    private static TextMeshProUGUI Teks(Transform induk, string isi, float ukuran)
+    internal static TextMeshProUGUI Teks(Transform induk, string isi, float ukuran)
     {
         var t = new GameObject("Teks", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
         t.rectTransform.SetParent(induk, false);
@@ -95,7 +94,7 @@ public static class PilihSlot
         return t;
     }
 
-    private static Button Tombol(Transform induk, string label, Vector2 posisi, Vector2 ukuran)
+    internal static Button Tombol(Transform induk, string label, Vector2 posisi, Vector2 ukuran)
     {
         RectTransform r = Kotak(induk, "Tombol", posisi, ukuran, new Color(0.23f, 0.26f, 0.38f));
         Button b = r.gameObject.AddComponent<Button>();

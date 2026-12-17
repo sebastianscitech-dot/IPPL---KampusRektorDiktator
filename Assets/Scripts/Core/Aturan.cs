@@ -53,6 +53,34 @@ public static class Aturan
 
     // Dosen yang kurang patuh bisa minta naik gaji tiap pergantian fase
     public const int NaikGaji = 5;
+
+    public const int LamaSkors = 3; // hari
+
+    // Paket iklan: tambahan mahasiswa per hari dan potongan harga
+    public static readonly string[] NamaPaket = { "Selebaran", "Baliho", "Iklan TV" };
+    public static readonly int[] TambahPaket = { 1, 2, 4 };
+    private static readonly float[] DiskonPaket = { 0f, 0.1f, 0.2f };
+
+    // Sama dengan membeli satu per satu (harga terus naik), dikurangi diskon paket
+    public static int HargaPaket(int hargaSatuan, int totalIklan, int paket, out int hargaSesudah)
+    {
+        int jumlah = 0;
+        for (int i = 0; i < TambahPaket[paket]; i++)
+        {
+            jumlah += hargaSatuan;
+            hargaSatuan += 50 * ++totalIklan;
+        }
+        hargaSesudah = hargaSatuan;
+        return Mathf.RoundToInt(jumlah * (1f - DiskonPaket[paket]));
+    }
+
+    public static float Eksposur(float kini, float laju, int penyelidik, float redam, float detik) =>
+        Mathf.Clamp(kini + laju * penyelidik * (1f - redam) * detik, 0f, 100f);
+
+    public static bool Dipenjara(float eksposur) => eksposur >= 100f;
+    public static bool Bangkrut(int hariBerutang) => hariBerutang >= 3;
+    public static bool KehabisanManusia(int hari, int mahasiswa, int dosen, int staf, int antre) =>
+        hari > 3 && mahasiswa <= 0 && dosen <= 0 && staf <= 0 && antre == 0;
     public static float PeluangNaikGaji(float kepatuhan) => Mathf.Max(0f, 80f - kepatuhan) * 0.005f;
 
     // Uang suapan: maksimal 2x uang yang dimiliki; kalau tidak punya, penutup utang + 100

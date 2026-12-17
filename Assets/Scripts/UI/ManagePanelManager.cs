@@ -18,7 +18,7 @@ public class ManagePanelManager : MonoBehaviour
            (GameManager.Instance.IsEventActive || GameManager.Instance.IsPaused || GameManager.Instance.IsGameOver))
             return;
 
-        if (Keyboard.current != null && Keyboard.current.tabKey.wasPressedThisFrame)
+        if (Keyboard.current != null && Keyboard.current.tabKey.wasPressedThisFrame && !Konfirmasi.Terbuka)
         {
             TogglePanel();
         }

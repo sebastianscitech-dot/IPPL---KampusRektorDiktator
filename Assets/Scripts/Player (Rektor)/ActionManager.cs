@@ -15,7 +15,25 @@ public class ActionManager : MonoBehaviour
     {
         if (GameManager.Instance != null && GameManager.Instance.IsGameOver) return;
 
-        if (GameManager.Instance != null) GameManager.Instance.BuyAds();
+        GameManager gm = GameManager.Instance;
+        if (gm == null) return;
+
+        RectTransform kotak = Konfirmasi.Buka(460f);
+        PilihSlot.Teks(kotak, "Pilih paket iklan", 34f).rectTransform.anchoredPosition = new Vector2(0f, 180f);
+        for (int i = 0; i < Aturan.NamaPaket.Length; i++)
+        {
+            int paket = i;
+            int harga = GameManager.Harga(Aturan.HargaPaket(gm.adsCost, gm.totalAds, paket, out _));
+            var tombol = PilihSlot.Tombol(kotak, $"{Aturan.NamaPaket[i]}: +{Aturan.TambahPaket[i]} mahasiswa per hari ({harga})",
+                new Vector2(0f, 90f - i * 80f), new Vector2(680f, 68f));
+            tombol.interactable = Sandbox.Gratis || ResourceManager.Instance.Money >= harga;
+            tombol.onClick.AddListener(() =>
+            {
+                Konfirmasi.Tutup();
+                gm.BuyAds(paket);
+            });
+        }
+        PilihSlot.Tombol(kotak, "Batal", new Vector2(0f, -175f), new Vector2(240f, 60f)).onClick.AddListener(Konfirmasi.Tutup);
     }
 
     // 4A. USIR INVESTIGATOR (BAYAR)
