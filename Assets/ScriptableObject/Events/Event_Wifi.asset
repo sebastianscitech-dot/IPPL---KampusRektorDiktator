@@ -14,7 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GameEvent
   eventTitle: WiFi Kampus Mati
   description: Seluruh tugas akhir mendadak terancam. Grup angkatan memanas.
-  category: 1
+  jalur: 0
+  ambangAura: 0
   baseWeight: 1
   auraImpact: 0
   moneyImpact: -60
@@ -24,4 +25,14 @@ MonoBehaviour:
   auraB: -8
   uangB: 0
   kecurigaanB: 0
-  hanyaAuraGelap: 0
+  pinjaman: 0
+  korban: 0
+  mahasiswaMenetap: 0
+  kepatuhanDosen: 0
+  kegilaanDosen: 0
+  investigatorDatang: 0
+  durasiMin: 0
+  durasiMaks: 0
+  pengaliUKT: 1
+  biayaPerBangunan: 0
+  auraHarian: 0

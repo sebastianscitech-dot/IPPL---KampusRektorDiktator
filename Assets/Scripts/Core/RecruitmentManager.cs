@@ -12,9 +12,6 @@ public class RecruitmentManager : MonoBehaviour
     // Antrean dosen yang udah di-hire tapi belum muncul di map
     private List<LecturerData> pendingHires = new List<LecturerData>();
 
-    private int freeHiresToday = 0;
-
-
     private void Awake()
     {
         if (Instance != null && Instance != this) Destroy(gameObject);
@@ -33,11 +30,10 @@ public class RecruitmentManager : MonoBehaviour
 
         if (currentDay == 1)
         {
-            // HARI 1: Dijamin ada 2 kandidat (Gratis biaya hire)
+            // HARI 1: Dijamin ada 2 kandidat
             availableLecturers.Add(LecturerData.GenerateRandomLecturer(currentDay, false));
             availableLecturers.Add(LecturerData.GenerateRandomLecturer(currentDay, false));
-            freeHiresToday = 2;
-            Debug.Log("Hari 1: Ada 2 Dosen Gratis untuk direkrut!");
+            Debug.Log("Hari 1: Ada 2 Dosen untuk direkrut!");
         }
         else
         {
@@ -48,7 +44,6 @@ public class RecruitmentManager : MonoBehaviour
                 bool isNightOwl = Random.value > 0.8f; // 20% chance bisa kerja malam
                 availableLecturers.Add(LecturerData.GenerateRandomLecturer(currentDay, isNightOwl));
             }
-            freeHiresToday = 0;
         }
 
         availableStaff.Clear();
@@ -70,16 +65,16 @@ public class RecruitmentManager : MonoBehaviour
         }
     }
 
+    // 3x gaji hari ini, dibulatkan ke kelipatan 5
+    public static int BiayaRekrut(int gaji) => Aturan.BiayaRekrut(GameManager.Harga(gaji));
+
     public bool TryHireLecturer(LecturerData data)
     {
         if (!AdaTempatTinggal) return false;
-
-        // Cek biaya hire (Hari 1 gratis, hari lain bayar 2x gaji)
-        int hireCost = (freeHiresToday > 0) ? 0 : (data.salary * 2);
+        int hireCost = BiayaRekrut(data.salary);
 
         if (ResourceManager.Instance.SpendMoney(hireCost))
         {
-            if (freeHiresToday > 0) freeHiresToday--; // Kurangi kuota gratis
 
             // Masukkan ke antrean (belum muncul di map)
             pendingHires.Add(data);
@@ -99,8 +94,7 @@ public class RecruitmentManager : MonoBehaviour
     {
         if (!AdaTempatTinggal) return false;
 
-        // Biaya hire staff = 1x gaji
-        int hireCost = data.salary;
+        int hireCost = BiayaRekrut(data.salary);
 
         if (ResourceManager.Instance.SpendMoney(hireCost))
         {
@@ -142,9 +136,11 @@ public class RecruitmentManager : MonoBehaviour
                     ai.canWorkNight = data.canWorkNight;
                     ai.lecturerName = data.lecturerName; // Simpan nama di AI
                     ai.kegilaan = data.kegilaan;
+                    ai.gaji = data.salary;
                     ai.sifat = data.sifat;
                 }
 
+                ai?.DatangDariSelatan();
                 GameManager.Instance.lecturerCount++;
             }
         }
@@ -166,6 +162,7 @@ public class RecruitmentManager : MonoBehaviour
                     ai.salary = data.salary;
                 }
 
+                ai?.DatangDariSelatan();
                 GameManager.Instance.staffCount++;
             }
         }

@@ -14,9 +14,9 @@ public class TutorialUI : MonoBehaviour
     private static readonly string[,] halaman =
     {
         { "Selamat datang, Rektor", "Kamu Rektor abadi. Bangun kampusmu dan jangan sampai jatuh.\n\nKalah kalau Eksposur 100%, utang tidak terbayar 3 hari, atau kampus kosong." },
-        { "Satu hari, empat fase", "Starting: bangun gedung.\nPagi: mahasiswa dan pelamar datang.\nSiang: UKT masuk, dosen mengajar, ada event.\nMalam: gaji dibayar, laporan harian.\n\nTekan NEXT PHASE untuk lanjut." },
+        { "Satu hari, empat fase", "Persiapan: bangun gedung, tanpa batas waktu. Tekan NEXT PHASE untuk mulai.\nPagi: mahasiswa dan pelamar datang.\nSiang: UKT masuk, dosen mengajar, ada event.\nMalam: gaji dibayar, laporan harian.\n\nSesudahnya waktu berjalan sendiri, dan berhenti selagi ada panel terbuka atau mode bangun." },
         { "Kontrol", "WASD / panah: bergerak\nE: berinteraksi dengan orang atau gedung terdekat\nB: mode bangun\nTAB: rekrut dan kelola\nQ: aksi\nEsc: tutup panel atau jeda" },
-        { "Uang dan Manusia", "Mahasiswa butuh bangku di Kelas. Dosen dan staf butuh Rumah.\n\nKantor Rektor punya jadwal gaji dan sumber uang lain." },
+        { "Uang dan Manusia", "Mahasiswa butuh bangku di Kelas. Dosen dan staf butuh Ruang Dosen (atau Kantor Rektor).\n\nKantor Rektor punya jadwal gaji dan sumber uang lain." },
         { "Aura dan Eksposur", "Aksi kotor memberi banyak keuntungan, tapi Aura jadi gelap dan Kecurigaan naik. Investigator akan datang dan menaikkan Eksposur.\n\nSuap, usir, atau kubur buktinya." },
     };
 

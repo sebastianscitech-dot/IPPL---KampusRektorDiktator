@@ -3,6 +3,8 @@ using System;
 [Serializable]
 public class StudentData
 {
+    public bool spesial;
+    public int menginapSampai;
     public float posX;
     public float posY;
 }
@@ -10,6 +12,7 @@ public class StudentData
 [Serializable]
 public class BuildingSaveData
 {
+    public bool konstruksi;
     public BuildingType type;
     public int level;
     public bool awal;
@@ -24,6 +27,7 @@ public class LecturerSaveData
     public float compliance;
     public float auraPerDay;
     public bool canWorkNight;
+    public int gaji;
     public bool isStriking;
     public int hariTerakhirDikurung;
     public float nyawa;
@@ -82,5 +86,12 @@ public class SaveData
     public StaffSaveData[] staffs;
     public LecturerData[] pendingLecturers;
     public StaffData[] pendingStaff;
+    public float waktuFase;
+    public bool eksposurTerungkap;
+    public int hutangSuap;
+    public int hariSuap;
+    public int[] jalan; // pasangan x, y
+    public int tingkatBuka;
+    public EventAktif[] eventAktif;
     public int version; // 0 = save lama tanpa data di atas
 }

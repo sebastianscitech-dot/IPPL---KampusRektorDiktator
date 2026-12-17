@@ -14,9 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GameEvent
   eventTitle: Kucing Jadi Dosen Tamu
   description: Seekor kucing oren duduk di meja dosen dan menolak pergi.
-  category: 2
+  jalur: 0
+  ambangAura: 0
   baseWeight: 1
-  auraImpact: 6
+  auraImpact: 2
   moneyImpact: -20
   kecurigaanImpact: 0
   teksPilihanA: Angkat jadi dosen
@@ -24,4 +25,14 @@ MonoBehaviour:
   auraB: -3
   uangB: 0
   kecurigaanB: 0
-  hanyaAuraGelap: 0
+  pinjaman: 0
+  korban: 0
+  mahasiswaMenetap: 0
+  kepatuhanDosen: 0
+  kegilaanDosen: 0
+  investigatorDatang: 0
+  durasiMin: 0
+  durasiMaks: 0
+  pengaliUKT: 1
+  biayaPerBangunan: 0
+  auraHarian: 0

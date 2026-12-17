@@ -28,6 +28,58 @@ public static class Aturan
     public static int DanaPenelitian(int dosen, int peneliti) => 30 * dosen + 30 * peneliti;
     public static int Sumbangan(int manusia) => 8 * manusia;
 
+    // Bangun saat Pagi/Siang di dekat mahasiswa membuat bising
+    public static int DendaBangunDekat(int mahasiswaDekat) => Mathf.Min(mahasiswaDekat * 2, 10);
+
+    // Urutan terbukanya gedung; tiap syarat lebih berat dari sebelumnya
+    public static readonly (BuildingType tipe, int uang, int mahasiswa)[] UrutanBuka =
+    {
+        (BuildingType.Rumah, 400, 8),
+        (BuildingType.Kantin, 1000, 20),
+        (BuildingType.Perpustakaan, 1800, 30),
+        (BuildingType.Lab, 3000, 40),
+    };
+
+    public static int TingkatBuka(int tingkat, int uang, int mahasiswa)
+    {
+        while (tingkat < UrutanBuka.Length && uang >= UrutanBuka[tingkat].uang && mahasiswa >= UrutanBuka[tingkat].mahasiswa) tingkat++;
+        return tingkat;
+    }
+
+    // Semua harga naik 5% dari harga awal tiap hari
+    public const float InflasiPerHari = 0.05f;
+    public static int Harga(int dasar, int hari) => Mathf.RoundToInt(dasar * (1f + InflasiPerHari * Mathf.Max(0, hari - 1)));
+    public static int BiayaRekrut(int gaji) => Mathf.RoundToInt(gaji * 3 / 5f) * 5;
+
+    // Dosen yang kurang patuh bisa minta naik gaji tiap pergantian fase
+    public const int NaikGaji = 5;
+    public static float PeluangNaikGaji(float kepatuhan) => Mathf.Max(0f, 80f - kepatuhan) * 0.005f;
+
+    // Uang suapan: maksimal 2x uang yang dimiliki; kalau tidak punya, penutup utang + 100
+    public static int MaksSuap(int uang) => uang > 0 ? uang * 2 : -uang + 100;
+    public static int KembaliSuap(int jumlah) => Mathf.RoundToInt(jumlah * 1.2f);
+    public static int PotonganSuap(int masuk, int hutang) => Mathf.Min(hutang, Mathf.RoundToInt(masuk * 0.2f));
+
+    // Makin jauh Aura ke satu sisi, makin banyak dan makin sering event sisi itu
+    public static float BobotEvent(GameEvent.Jalur jalur, float ambang, float dasar, float aura)
+    {
+        if (jalur == GameEvent.Jalur.Netral || jalur == GameEvent.Jalur.Langka) return dasar;
+        float searah = jalur == GameEvent.Jalur.Terang ? aura : -aura;
+        return searah >= ambang && searah > 0f ? dasar * (1f + searah / 25f) : 0f;
+    }
+
+    public const int BiayaJalan = 5; // per petak
+
+    public static string Peran(StaffType tipe)
+    {
+        switch (tipe)
+        {
+            case StaffType.Admin: return "UKT +10% per Admin (maks 50%)";
+            case StaffType.Satpam: return "Eksposur 20% lebih lambat per Satpam (maks 60%)";
+            default: return "Biaya bangun -10% per Pekerja (maks 30%)";
+        }
+    }
+
     public static string Keterangan(SifatDosen sifat)
     {
         switch (sifat)

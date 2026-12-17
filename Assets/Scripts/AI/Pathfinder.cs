@@ -5,8 +5,8 @@ using UnityEngine;
 public static class Pathfinder
 {
     private const float Sel = 0.5f;
-    private const int Batas = 60;       // 60 sel = 30 unit dari tengah
-    private const int MaksCek = 3000;
+    private const int Batas = 100;      // 100 sel = 50 unit dari tengah
+    private const int MaksCek = 6000;
 
     private static readonly Vector2Int[] Arah =
     {
@@ -48,7 +48,10 @@ public static class Pathfinder
                 Building halangan = GedungDi((Vector2)n * Sel);
                 if (halangan != null && halangan != gedungAsal && halangan != gedungTujuan) continue;
 
-                float baru = biaya[kini] + a.magnitude;
+                if (n != akhir && !PetaKampus.BisaLewat((Vector2)n * Sel)) continue; // Pagar dan rawa
+
+                // Jalan lebih disukai
+                float baru = biaya[kini] + a.magnitude * (PetaKampus.AdaJalan((Vector2)n * Sel) ? 0.6f : 1f);
                 if (biaya.TryGetValue(n, out float lama) && lama <= baru) continue;
 
                 biaya[n] = baru;

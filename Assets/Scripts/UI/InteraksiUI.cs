@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using TMPro;
@@ -40,11 +41,20 @@ public class InteraksiUI : MonoBehaviour
         // Target hilang atau Rektor menjauh = panel ditutup
         if (panel.activeSelf)
         {
-            if (target == null || Jarak(target) > jangkauan + 2f) Tutup();
+            bool lepas = target == null || (dariKelola ? !manage.managePanel.activeSelf
+                : (target is HumanAI h && h.DiLuar) || (!dariKlik && Jarak(target) > jangkauan + 2f));
+            if (lepas) Tutup();
             else Gambar();
         }
 
+        // Klik langsung pada orang atau gedung, selama tidak ada tab yang terbuka
+        if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame
+            && !manage.managePanel.activeSelf && !actions.actionPanel.activeSelf
+            && !EventSystem.current.IsPointerOverGameObject())
+            KlikDunia(Camera.main.ScreenToWorldPoint(Mouse.current.position.ReadValue()));
+
         Component dekat = panel.activeSelf ? null : CariTerdekat();
+        if (!KunciTab.Bebas) dekat = null;
         textPetunjuk.text = dekat != null ? $"[E] {Nama(dekat)}" : "";
 
         if (Keyboard.current.eKey.wasPressedThisFrame)
@@ -61,7 +71,8 @@ public class InteraksiUI : MonoBehaviour
 
         BuildManager bm = BuildManager.Instance;
         TutorialUI tutorial = FindAnyObjectByType<TutorialUI>();
-        if (tutorial != null && tutorial.Terbuka) tutorial.Tutup();
+        if (PilihSlot.Terbuka) PilihSlot.Tutup();
+        else if (tutorial != null && tutorial.Terbuka) tutorial.Tutup();
         else if (gm.IsPaused) gm.TogglePause();
         else if (panel.activeSelf) Tutup();
         else if (bm != null && bm.isBuildMode)
@@ -79,7 +90,8 @@ public class InteraksiUI : MonoBehaviour
         Component hasil = null;
         float terdekat = jangkauan;
 
-        foreach (var h in FindObjectsByType<HumanAI>(FindObjectsInactive.Exclude)) Pilih(h, ref hasil, ref terdekat);
+        foreach (var h in FindObjectsByType<HumanAI>(FindObjectsInactive.Exclude))
+            if (!h.DiLuar) Pilih(h, ref hasil, ref terdekat);
         foreach (var i in FindObjectsByType<InvestigatorAI>(FindObjectsInactive.Exclude)) Pilih(i, ref hasil, ref terdekat);
         if (hasil != null) return hasil; // Orang didahulukan daripada gedung
 
@@ -113,7 +125,7 @@ public class InteraksiUI : MonoBehaviour
         {
             case LecturerAI d: return d.lecturerName;
             case StaffAI s: return s.staffName;
-            case StudentAI _: return "Mahasiswa";
+            case StudentAI m: return m.Spesial ? "Mahasiswa Spesial" : "Mahasiswa";
             case InvestigatorAI _: return "Investigator";
             case HomelessAI _: return "Homeless Guy";
             case MakhlukAI _: return "Makhluk Penjaga";
@@ -125,15 +137,67 @@ public class InteraksiUI : MonoBehaviour
     public void Buka(Component c)
     {
         target = c;
+        dariKelola = false;
+        dariKlik = false;
         menuKeuangan = false;
         panel.SetActive(true);
         Gambar();
+    }
+
+    // Dibuka dari kartu di panel Kelola: jarak Rektor tidak diperhitungkan
+    public void BukaDariKelola(Component c)
+    {
+        Buka(c);
+        dariKelola = true;
     }
 
     public void Tutup()
     {
         target = null;
         panel.SetActive(false);
+        if (dariKelola && manage.managePanel.activeSelf) manageUI.Invoke("RefreshUI", 0.05f);
+        dariKelola = false;
+    }
+
+    private bool dariKelola, dariKlik;
+
+    public void KlikDunia(Vector2 titik)
+    {
+        Component kena = CariDiTitik(titik);
+        if (kena == null) return;
+        if (panel.activeSelf) Tutup();
+        Buka(kena);
+        dariKlik = true; // Jarak Rektor tidak diperhitungkan
+    }
+
+    // Orang didahulukan daripada gedung
+    private Component CariDiTitik(Vector2 p)
+    {
+        Component hasil = null;
+        float terdekat = float.MaxValue;
+        var orang = new List<Component>();
+        foreach (var h in FindObjectsByType<HumanAI>(FindObjectsInactive.Exclude))
+            if (!h.DiLuar) orang.Add(h);
+        orang.AddRange(FindObjectsByType<InvestigatorAI>(FindObjectsInactive.Exclude));
+        foreach (var c in orang)
+        {
+            var gambar = c.GetComponent<SpriteRenderer>();
+            if (gambar == null) continue;
+            Bounds b = gambar.bounds;
+            b.Expand(0.25f); // Sosoknya kecil: beri sedikit kelonggaran klik
+            if (p.x < b.min.x || p.x > b.max.x || p.y < b.min.y || p.y > b.max.y) continue;
+            float j = Vector2.Distance(p, b.center);
+            if (j < terdekat) { terdekat = j; hasil = c; }
+        }
+        if (hasil != null) return hasil;
+
+        foreach (var g in Building.Semua)
+        {
+            if (g.data == null) continue;
+            Vector2 d = (Vector2)g.transform.position - p;
+            if (Mathf.Abs(d.x) < g.data.size.x * 0.5f && Mathf.Abs(d.y) < g.data.size.y * 0.5f) return g;
+        }
+        return null;
     }
 
     private readonly List<Action> aksiTombol = new List<Action>();
@@ -153,26 +217,34 @@ public class InteraksiUI : MonoBehaviour
         switch (target)
         {
             case LecturerAI d:
-                textInfo.text = $"Dosen {d.sifat}: {Aturan.Keterangan(d.sifat)}\nNyawa: {d.nyawa:F0}   Kepatuhan: {d.compliance:F0}\nKegilaan: {d.kegilaan:F0}   Aura mengajar: {Aturan.AuraMengajar(d.auraPerDay, d.kegilaan, d.sifat):+0.0;-0.0}\n" + (d.isStriking ? "Sedang MOGOK" : "Bekerja") + Menginap(d);
-                int bujuk = manageUI.appeaseCost;
+                textInfo.text = $"Dosen {d.sifat}: {Aturan.Keterangan(d.sifat)}\nNyawa: {d.nyawa:F0}   Kepatuhan: {d.compliance:F0}   Gaji: {GameManager.Harga(d.gaji)}\nKegilaan: {d.kegilaan:F0}   Aura mengajar: {Aturan.AuraMengajar(d.auraPerDay, d.kegilaan, d.sifat):+0.0;-0.0}\n" + (d.isStriking ? "Sedang MOGOK" : "Bekerja") + Menginap(d);
+                int bujuk = GameManager.Harga(manageUI.appeaseCost);
                 Tambah($"Bujuk ({bujuk})", d.isStriking && uang >= bujuk, () =>
                 {
                     if (ResourceManager.Instance.SpendMoney(bujuk)) d.Appease(50f);
                 });
-                Tambah($"Bonus ({extra.biayaBonus})", extra.BisaBonus(d), () => extra.BeriBonus(d));
+                Tambah($"Bonus ({extra.HargaBonus})", extra.BisaBonus(d), () => extra.BeriBonus(d));
                 Tambah("Paksa Menginap", extra.BisaMenginap(d), () => extra.PaksaMenginap(d));
                 Tambah($"Kurung (+{dirty.uangKurungDosen})", dirty.BisaKurung(d), () => dirty.KurungDosen(d));
                 Tambah("Habisi", kotor, () => { extra.Habisi(d); Tutup(); });
+                Tambah("Pecat", true, () =>
+                {
+                    d.gameObject.SetActive(false);
+                    Destroy(d.gameObject);
+                    GameManager.Instance.lecturerCount--;
+                    Tutup();
+                });
                 break;
 
             case StaffAI s:
-                textInfo.text = $"Staf {s.staffType}\nGaji: {s.salary}   Loyalitas: {s.loyalitas:F0}\n" + (s.Membangkang ? "MEMBANGKANG (efek hilang)" : s.Tugas) + Menginap(s);
-                Tambah($"Bonus ({extra.biayaBonus})", extra.BisaBonus(s), () => extra.BeriBonus(s));
+                textInfo.text = $"Staf {s.staffType}\nGaji: {GameManager.Harga(s.salary)}   Loyalitas: {s.loyalitas:F0}\n" + (s.Membangkang ? "MEMBANGKANG (efek hilang)" : s.Tugas) + Menginap(s);
+                Tambah($"Bonus ({extra.HargaBonus})", extra.BisaBonus(s), () => extra.BeriBonus(s));
                 Tambah("Ganti Profesi", true, () => extra.GantiProfesi(s));
                 Tambah("Paksa Menginap", extra.BisaMenginap(s), () => extra.PaksaMenginap(s));
                 Tambah("Hapus Memori", kotor, () => extra.HapusMemori(s));
                 Tambah("Pecat", true, () =>
                 {
+                    s.gameObject.SetActive(false);
                     Destroy(s.gameObject);
                     GameManager.Instance.staffCount--;
                     Tutup();
@@ -180,16 +252,16 @@ public class InteraksiUI : MonoBehaviour
                 break;
 
             case StudentAI m:
-                textInfo.text = "Mahasiswa\nMembayar UKT tiap hari.\nAksi kotor hanya saat Siang atau Malam.";
-                Tambah($"Korbankan (+{dirty.uangKorban})", kotor, () => { dirty.Korbankan(m); Tutup(); });
+                textInfo.text = "Membayar UKT tiap hari.\nAksi kotor hanya saat Siang atau Malam." + (m.Spesial ? "\nBerbintang: aman dari pilihan acak." : "");
+                Tambah(m.Spesial ? "Hapus Bintang" : "Beri Bintang", true, () => m.SetSpesial(!m.Spesial));
+                Tambah(DirtyActionManager.AuraGelap ? $"Korbankan (+{dirty.uangKorban})" : "Korbankan (butuh Aura Gelap)", dirty.BisaKorban, () => { dirty.Korbankan(m); Tutup(); });
                 Tambah("Jadikan Makhluk", kotor, () => { extra.JadikanMakhluk(m); Tutup(); });
                 break;
 
             case HomelessAI h:
                 textInfo.text = "Menjadikan kampus rumahnya.";
-                Tambah($"Beri Makan ({extra.biayaMakan})", extra.BisaMakan(h), () => extra.BeriMakan(h));
+                Tambah($"Beri Makan ({extra.HargaMakan})", extra.BisaMakan(h), () => extra.BeriMakan(h));
                 Tambah("Usir", true, () => { extra.Usir(h); Tutup(); });
-                Tambah("Korbankan (+60)", kotor, () => { extra.KorbankanHomeless(h); Tutup(); });
                 Tambah("Jadikan Makhluk", kotor, () => { extra.JadikanMakhluk(h); Tutup(); });
                 break;
 
@@ -204,10 +276,10 @@ public class InteraksiUI : MonoBehaviour
                 break;
 
             case Building b:
-                textInfo.text = $"Level {b.level}\n{b.data.keterangan}" + (b.Kapasitas > 0 ? $"\nKapasitas: {b.Kapasitas}" : "");
+                textInfo.text = $"Level {b.level}\n{b.data.keterangan}" + (b.Kapasitas > 0 ? $"\nKapasitas: {b.Kapasitas}" : "") + (b.konstruksi ? "\nMasih dibangun, jadi saat Pagi" : "");
                 if (b.data.type == BuildingType.RuangBawahTanah)
                 {
-                    Tambah("Kubur Bukti", uang >= dirty.moneyCost && ResourceManager.Instance.HumanCount >= dirty.humanCost, dirty.BuryEvidence);
+                    if (ExposureManager.Instance.Terungkap) Tambah("Kubur Bukti", dirty.BisaKubur, dirty.BuryEvidence);
                     Tambah($"Clone Dosen ({extra.dosenMati.Count})", extra.BisaClone, extra.CloneDosen);
                 }
                 if (b.data.type == BuildingType.KantorRektor && menuKeuangan)
@@ -224,15 +296,27 @@ public class InteraksiUI : MonoBehaviour
                 {
                     textInfo.text += $"\nGaji tertunda: {extra.gajiTertunda}";
                     Tambah("Kelola Kampus", true, () => { Tutup(); if (!manage.managePanel.activeSelf) manage.TogglePanel(); });
-                    Tambah($"Traktir ({extra.biayaTraktir})", extra.BisaTraktir, extra.Traktir);
+                    Tambah($"Traktir ({extra.HargaTraktir})", extra.BisaTraktir, extra.Traktir);
                     Tambah($"Gaji: tiap {extra.intervalGaji} hari", true, extra.GantiJadwalGaji);
                     Tambah($"Clone Dosen ({extra.dosenMati.Count})", extra.BisaClone, extra.CloneDosen);
                     Tambah("Keuangan", true, () => menuKeuangan = true);
                 }
+                if (!(b.data.type == BuildingType.KantorRektor && menuKeuangan)) TambahAksiGedung(b, uang);
                 break;
         }
 
         for (int i = aksiTombol.Count; i < tombol.Length; i++) tombol[i].gameObject.SetActive(false);
+    }
+
+    private void TambahAksiGedung(Building b, int uang)
+    {
+        BuildManager bm = BuildManager.Instance;
+        GameManager.GamePhase fase = GameManager.Instance.CurrentPhase;
+        int harga = BuildManager.Harga(b.BiayaUpgrade);
+        bool maks = b.level >= Building.LevelMaks;
+        Tambah(maks ? "Level Maksimal" : $"Upgrade ({harga})", !maks && fase != GameManager.GamePhase.Malam && uang >= harga, () => bm.UpgradeGedung(b));
+        if (b.data.type != BuildingType.KantorRektor)
+            Tambah("Hancurkan", fase != GameManager.GamePhase.Siang, () => { bm.HancurkanGedung(b); Tutup(); });
     }
 
     private static string Menginap(HumanAI orang) =>
@@ -250,6 +334,8 @@ public class InteraksiUI : MonoBehaviour
     // Disambungkan ke tombol lewat Inspector
     public void Aksi(int index)
     {
-        if (index < aksiTombol.Count && tombol[index].interactable) aksiTombol[index]?.Invoke();
+        if (index >= aksiTombol.Count || !tombol[index].interactable) return;
+        aksiTombol[index]?.Invoke();
+        if (manage.managePanel.activeSelf) manageUI.Invoke("RefreshUI", 0.05f);
     }
 }

@@ -34,9 +34,7 @@ public class GameManager : MonoBehaviour
     public GameObject lecturerPrefab;
     public GameObject staffPrefab;
 
-    [Header("Gaji Harian")]
-    public int salaryPerLecturer = 30;
-    public int salaryPerStaff = 20;
+    [Header("Penghuni")]
 
     public int lecturerCount = 0;
     public int staffCount = 0;
@@ -47,6 +45,81 @@ public class GameManager : MonoBehaviour
     public int totalAds = 0;
 
     public event Action<GamePhase> OnPhaseChanged;
+
+    [Header("Waktu (detik). Persiapan tidak dibatasi")]
+    public float durasiPagi = 20f;
+    public float durasiSiang = 60f;
+    public float durasiMalam = 20f;
+    public GameObject[] panelPenahanWaktu; // Waktu berhenti selama salah satunya terbuka
+
+    public float WaktuFase { get; private set; }
+
+    public static int Harga(int dasar) => Aturan.Harga(dasar, Instance != null ? Instance.CurrentDay : 1);
+
+    public float Durasi(GamePhase fase) =>
+        fase == GamePhase.Pagi ? durasiPagi : fase == GamePhase.Siang ? durasiSiang : fase == GamePhase.Malam ? durasiMalam : 0f;
+
+    // Posisi jarum dalam satu hari: 0 = awal Pagi, 1 = akhir Malam
+    public float KemajuanHari
+    {
+        get
+        {
+            float lewat = CurrentPhase == GamePhase.Siang ? durasiPagi
+                : CurrentPhase == GamePhase.Malam ? durasiPagi + durasiSiang : 0f;
+            if (CurrentPhase != GamePhase.Starting) lewat += Mathf.Min(WaktuFase, Durasi(CurrentPhase));
+            return lewat / (durasiPagi + durasiSiang + durasiMalam);
+        }
+    }
+
+    public bool WaktuBerjalan
+    {
+        get
+        {
+            if (CurrentPhase == GamePhase.Starting || IsGameOver || IsEventActive || IsPaused) return false;
+            if (BuildManager.Instance != null && BuildManager.Instance.isBuildMode) return false;
+            if (KunciTab.KelolaTerbuka || KunciTab.AksiTerbuka) return true; // Waktu tetap jalan
+            if (panelPenahanWaktu != null)
+                foreach (var p in panelPenahanWaktu)
+                    if (p != null && p.activeInHierarchy) return false;
+            return true;
+        }
+    }
+
+    public void MajukanWaktu(float detik)
+    {
+        if (!WaktuBerjalan) return;
+        WaktuFase += detik;
+        if (WaktuFase < Durasi(CurrentPhase)) return;
+        if (AdaTertunda) WaktuFase = Durasi(CurrentPhase); // Jangan lompati event atau laporan yang belum dilihat
+        else NextPhase();
+    }
+
+    public void PulihkanWaktu(float detik) => WaktuFase = detik;
+
+    // Event dan laporan menunggu sampai panel Kelola ditutup
+    private GameEvent eventTertunda;
+    private GameEvent eventSusulan; // Kejadian langka: dua event dalam satu hari
+    [Range(0f, 1f)] public float peluangDuaEvent = 0.08f;
+    private bool laporanTertunda;
+    public bool AdaTertunda => eventTertunda != null || laporanTertunda;
+
+    private void TampilkanTertunda()
+    {
+        if (!AdaTertunda || IsEventActive || IsPaused || KunciTab.KelolaTerbuka) return;
+
+        IsEventActive = true;
+        if (eventTertunda != null)
+        {
+            if (eventPopupUI != null) eventPopupUI.ShowEvent(eventTertunda);
+            eventTertunda = eventSusulan;
+            eventSusulan = null;
+        }
+        else
+        {
+            laporanTertunda = false;
+            laporanHarian.Tampilkan();
+        }
+    }
 
     private void Awake()
     {
@@ -62,6 +135,9 @@ public class GameManager : MonoBehaviour
     private void Update()
     {
         if (IsGameOver) return;
+
+        TampilkanTertunda();
+        MajukanWaktu(Time.deltaTime);
 
         // if (ResourceManager.Instance.Money <= 0)
         //    TriggerGameOver("BANGKRUT: Utang menumpuk tak terbayar!");
@@ -86,19 +162,26 @@ public class GameManager : MonoBehaviour
     public void SetPhase(GamePhase newPhase)
     {
         CurrentPhase = newPhase;
+        WaktuFase = 0f;
         OnPhaseChanged?.Invoke(newPhase);
 
         if (isLoading) return; // Saat load cukup pulihkan fase, tanpa efeknya
+
+        MintaNaikGaji(); // Sebelum yang baru direkrut tiba
 
         if (RecruitmentManager.Instance != null)
             RecruitmentManager.Instance.ProcessPendingHires();
 
         if (newPhase == GamePhase.Starting && laporanHarian != null) laporanHarian.MulaiHari();
+        if (newPhase == GamePhase.Starting && EventBerlangsung.Instance != null) EventBerlangsung.Instance.Bersihkan();
 
         if (newPhase == GamePhase.Pagi)
         {
+            Building.SelesaikanKonstruksi();
+            StudentAI.CekSakit();
             SpawnStudents();
             Building.EfekHarian();
+            if (EventBerlangsung.Instance != null) EventBerlangsung.Instance.Pagi();
             if (AksiTambahan.Instance != null) AksiTambahan.Instance.Pagi();
             // SpawnStaff();
             // TriggerLecturerWork();
@@ -119,8 +202,8 @@ public class GameManager : MonoBehaviour
 
             if (laporanHarian != null && !IsGameOver)
             {
-                IsEventActive = true; // Tahan permainan selama laporan dibaca
-                laporanHarian.Tampilkan();
+                laporanTertunda = true;
+                TampilkanTertunda(); // Selama laporan dibaca permainan ditahan
             }
         }
     }
@@ -140,7 +223,7 @@ public class GameManager : MonoBehaviour
         for (int i = 0; i < Mathf.Min(studentSpawnAmount, bangku); i++)
         {
             Vector2 spawnPos = new Vector2(UnityEngine.Random.Range(-5f, 5f), UnityEngine.Random.Range(-5f, 5f));
-            Instantiate(studentPrefab, spawnPos, Quaternion.identity);
+            Instantiate(studentPrefab, spawnPos, Quaternion.identity).GetComponent<HumanAI>().DatangDariSelatan();
             if (ResourceManager.Instance != null) ResourceManager.Instance.AddHuman(1);
         }
     }
@@ -170,9 +253,24 @@ public class GameManager : MonoBehaviour
         }
     }
 
+    private void MintaNaikGaji()
+    {
+        foreach (var d in FindObjectsByType<LecturerAI>(FindObjectsInactive.Exclude))
+        {
+            if (UnityEngine.Random.value >= Aturan.PeluangNaikGaji(d.compliance)) continue;
+            d.gaji += Aturan.NaikGaji;
+            string pesan = $"{d.lecturerName} minta gaji naik jadi {Harga(d.gaji)}";
+            if (LaporanHarianUI.Instance != null) LaporanHarianUI.Instance.Catat(pesan);
+            Notifikasi.Kirim(pesan);
+        }
+    }
+
     private void PaySalaries()
     {
-        int totalSalary = (lecturerCount * salaryPerLecturer) + (staffCount * salaryPerStaff);
+        int totalSalary = 0;
+        foreach (var d in FindObjectsByType<LecturerAI>(FindObjectsInactive.Exclude)) totalSalary += d.gaji;
+        foreach (var s in FindObjectsByType<StaffAI>(FindObjectsInactive.Exclude)) totalSalary += s.salary;
+        totalSalary = Harga(totalSalary);
 
         // Jadwal gaji: kalau tidak dibayar harian, gaji ditumpuk dan orang-orang mulai gelisah
         AksiTambahan jadwal = AksiTambahan.Instance;
@@ -191,7 +289,7 @@ public class GameManager : MonoBehaviour
         if (totalSalary <= 0) return;
 
         // Gaji dipotong sekali. Uang boleh minus (utang), lihat ProcessDailyDebt.
-        ResourceManager.Instance.ForceSpendMoney(totalSalary);
+        ResourceManager.Instance.BayarGaji(totalSalary);
         Debug.Log($"<color=yellow>Gaji Dipotong: -{totalSalary}</color>");
 
         if (ResourceManager.Instance.Money < 0)
@@ -207,14 +305,38 @@ public class GameManager : MonoBehaviour
         }
     }
 
+    // Tombol Next Phase: terkunci selama ada tab terbuka
     public void DebugNextPhase()
     {
-        NextPhase();
+        if (KunciTab.Bebas) NextPhase();
     }
 
-    public void PicuEvent()
+    public void PicuEvent(GameEvent evt = null)
     {
-        if (!IsEventActive && !IsGameOver) TriggerRandomEvent();
+        if (IsEventActive || IsGameOver || AdaTertunda) return;
+        if (evt == null) { TriggerRandomEvent(); return; }
+        eventTertunda = evt;
+        TampilkanTertunda();
+    }
+
+    // Sandbox: ganti hari tanpa menjalankan efek fase
+    public void SetHari(int hari)
+    {
+        CurrentDay = Mathf.Max(1, hari);
+        OnPhaseChanged?.Invoke(CurrentPhase);
+    }
+
+    // Sandbox: loncat ke fase mana pun, efek fasenya tetap berjalan
+    public void LompatKe(GamePhase fase)
+    {
+        if (IsGameOver) return;
+        if (eventPopupUI != null) eventPopupUI.Tutup();
+        if (laporanHarian != null) laporanHarian.Sembunyikan();
+        IsEventActive = false;
+        eventTertunda = null;
+        eventSusulan = null;
+        laporanTertunda = false;
+        SetPhase(fase);
     }
 
     public void EndEvent()
@@ -231,8 +353,13 @@ public class GameManager : MonoBehaviour
             GameEvent pickedEvent = worldDirectorAI.PickRandomEvent();
             if (pickedEvent != null)
             {
-                IsEventActive = true;
-                if (eventPopupUI != null) eventPopupUI.ShowEvent(pickedEvent);
+                eventTertunda = pickedEvent;
+                if (UnityEngine.Random.value < peluangDuaEvent)
+                {
+                    eventSusulan = worldDirectorAI.PickRandomEvent(pickedEvent);
+                    if (eventSusulan != null) Notifikasi.Kirim("Hari yang sibuk: dua kejadian sekaligus!");
+                }
+                TampilkanTertunda();
             }
         }
     }
@@ -242,6 +369,7 @@ public class GameManager : MonoBehaviour
         if (ResourceManager.Instance == null) return;
 
         int totalUKT = Aturan.UKT(ResourceManager.Instance.HumanCount, StaffAI.BonusUKT);
+        if (EventBerlangsung.Instance != null) totalUKT = Mathf.RoundToInt(totalUKT * EventBerlangsung.Instance.PengaliUKT);
 
         if (totalUKT > 0)
         {
@@ -258,7 +386,7 @@ public class GameManager : MonoBehaviour
 
     public void NextPhase()
     {
-        if (IsEventActive || IsGameOver) return;
+        if (IsEventActive || IsGameOver || AdaTertunda) return;
 
         switch (CurrentPhase)
         {
@@ -309,7 +437,7 @@ public class GameManager : MonoBehaviour
 
     public void BuyAds()
     {
-        if (ResourceManager.Instance.SpendMoney(adsCost))
+        if (ResourceManager.Instance.SpendMoney(Harga(adsCost)))
         {
             studentSpawnAmount++;
             totalAds += 1;
@@ -328,6 +456,9 @@ public class GameManager : MonoBehaviour
         if (eventPopupUI != null) eventPopupUI.Tutup();
         if (laporanHarian != null) laporanHarian.Sembunyikan();
         IsEventActive = false;
+        eventTertunda = null;
+        eventSusulan = null;
+        laporanTertunda = false;
         CurrentDay = savedDay;
         if (System.Enum.TryParse(savedPhase, out GamePhase phase))
         {
@@ -348,7 +479,7 @@ public class GameManager : MonoBehaviour
 
     private void TriggerGameOver(string reason)
     {
-        if (Sandbox.Aktif) return; // Sandbox tidak bisa kalah
+        if (Sandbox.Aktif && !Sandbox.BisaKalah) return; // Sandbox tidak bisa kalah, kecuali diaktifkan
 
         IsGameOver = true;
         IsEventActive = false; // Matikan event biar gak nyangkut

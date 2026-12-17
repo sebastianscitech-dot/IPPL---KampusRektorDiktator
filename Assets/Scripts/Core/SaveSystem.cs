@@ -5,12 +5,48 @@ using System.Collections.Generic;
 public class SaveSystem : MonoBehaviour
 {
     public static SaveSystem Instance { get; private set; }
-    private string savePath;
 
     // Diisi menu utama kalau pemain memilih "Lanjutkan"
     public static bool muatSaatMulai;
 
-    public static string LokasiSave => Application.persistentDataPath + "/savegame.json";
+    public const int JumlahSlot = 3;
+
+    public static int Slot
+    {
+        get => Mathf.Clamp(PlayerPrefs.GetInt("SlotSave", 1), 1, JumlahSlot);
+        set => PlayerPrefs.SetInt("SlotSave", value);
+    }
+
+    // Slot 1 memakai nama file lama supaya save yang sudah ada tidak hilang
+    public static string Lokasi(int slot) =>
+        Application.persistentDataPath + (slot <= 1 ? "/savegame.json" : $"/savegame{slot}.json");
+
+    public static string LokasiSave => Lokasi(Slot);
+
+    public static bool AdaSave
+    {
+        get
+        {
+            for (int i = 1; i <= JumlahSlot; i++)
+                if (File.Exists(Lokasi(i))) return true;
+            return false;
+        }
+    }
+
+    // Tombol Save dan Load di menu Pause
+    public void BukaSimpan() => PilihSlot.Tampil("Simpan ke slot mana?", PilihSlot.Mode.Simpan, slot =>
+    {
+        Slot = slot;
+        SaveGame();
+        Notifikasi.Kirim(Sandbox.Aktif ? "Sandbox tidak bisa disimpan" : $"Tersimpan di Slot {slot}");
+    });
+
+    public void BukaMuat() => PilihSlot.Tampil("Muat slot mana?", PilihSlot.Mode.Muat, slot =>
+    {
+        Slot = slot;
+        LoadGame();
+        Notifikasi.Kirim($"Slot {slot} dimuat");
+    });
 
     private System.Collections.IEnumerator Start()
     {
@@ -26,7 +62,6 @@ public class SaveSystem : MonoBehaviour
     {
         if (Instance != null && Instance != this) Destroy(gameObject);
         else Instance = this;
-        savePath = LokasiSave;
     }
 
     public void SaveGame()
@@ -55,7 +90,9 @@ public class SaveSystem : MonoBehaviour
             data.students[i] = new StudentData
             {
                 posX = studentsInScene[i].transform.position.x,
-                posY = studentsInScene[i].transform.position.y
+                posY = studentsInScene[i].transform.position.y,
+                spesial = studentsInScene[i].Spesial,
+                menginapSampai = studentsInScene[i].menginapSampai
             };
         }
 
@@ -69,6 +106,7 @@ public class SaveSystem : MonoBehaviour
                 type = buildingsInScene[i].data.type,
                 level = buildingsInScene[i].level,
                 awal = buildingsInScene[i].awal,
+                konstruksi = buildingsInScene[i].konstruksi,
                 posX = buildingsInScene[i].transform.position.x,
                 posY = buildingsInScene[i].transform.position.y
             };
@@ -77,22 +115,27 @@ public class SaveSystem : MonoBehaviour
         SaveProgress(data);
 
         string json = JsonUtility.ToJson(data, true);
-        File.WriteAllText(savePath, json);
+        File.WriteAllText(LokasiSave, json);
         Debug.Log($"Game Disimpan! ({data.students.Length} Mahasiswa, {data.buildings.Length} Gedung)");
     }
 
     public void LoadGame()
     {
-        if (!File.Exists(savePath)) return;
+        if (!File.Exists(LokasiSave)) return;
 
-        string json = File.ReadAllText(savePath);
+        string json = File.ReadAllText(LokasiSave);
         SaveData data = JsonUtility.FromJson<SaveData>(json);
 
         // Data progres duluan, supaya HUD membaca hitungan utang yang benar
         if (data.version >= 1) LoadProgress(data);
 
         // 1. Kembalikan Angka
-        if (ResourceManager.Instance != null) ResourceManager.Instance.SetData(data.money, data.humanCount);
+        if (ResourceManager.Instance != null) {
+            ResourceManager.Instance.SetData(data.money, data.humanCount);
+            ResourceManager.Instance.HutangSuap = data.hutangSuap;
+            ResourceManager.Instance.HariSuap = data.hariSuap;
+        }
+        if (PetaKampus.Instance != null) PetaKampus.Instance.PulihkanJalan(data.jalan);
         if (AuraManager.Instance != null) AuraManager.Instance.SetData(data.aura);
         if (GameManager.Instance != null) GameManager.Instance.SetData(data.currentDay, data.currentPhase);
 
@@ -114,7 +157,9 @@ public class SaveSystem : MonoBehaviour
         {
             foreach (var sData in data.students)
             {
-                Instantiate(GameManager.Instance.studentPrefab, new Vector3(sData.posX, sData.posY, 0), Quaternion.identity);
+                var m = Instantiate(GameManager.Instance.studentPrefab, new Vector3(sData.posX, sData.posY, 0), Quaternion.identity).GetComponent<StudentAI>();
+                m.SetSpesial(sData.spesial);
+                m.menginapSampai = sData.menginapSampai;
             }
         }
 
@@ -127,11 +172,19 @@ public class SaveSystem : MonoBehaviour
                 BuildingData jenis = bm.Cari(data.version >= 2 ? bData.type : BuildingType.Kelas);
                 Vector2 pos = new Vector2(bData.posX, bData.posY);
                 if (data.version < 2 && !Building.Kosong(pos, jenis.size)) continue;
-                bm.Taruh(jenis, pos, bData.level, bData.awal);
+                Building g = bm.Taruh(jenis, pos, bData.level, bData.awal);
+                g.konstruksi = bData.konstruksi;
+                g.Terapkan();
             }
         }
 
+        if (BuildManager.Instance != null) BuildManager.Instance.tingkatBuka = data.tingkatBuka;
+        if (EventBerlangsung.Instance != null)
+            EventBerlangsung.Instance.daftar = new System.Collections.Generic.List<EventAktif>(data.eventAktif ?? new EventAktif[0]);
+        if (GameManager.Instance != null) GameManager.Instance.PulihkanWaktu(data.waktuFase);
+
         if (LaporanHarianUI.Instance != null) LaporanHarianUI.Instance.MulaiHari();
+        FindAnyObjectByType<HUDManager>()?.Setel();
 
         Debug.Log("Game Berhasil Dimuat beserta Gedung & Mahasiswanya!");
     }
@@ -157,7 +210,14 @@ public class SaveSystem : MonoBehaviour
 
     private void SaveProgress(SaveData data)
     {
-        data.version = 4;
+        data.version = 11;
+        if (ResourceManager.Instance != null) data.hariSuap = ResourceManager.Instance.HariSuap;
+        data.jalan = PetaKampus.DataJalan();
+        if (ResourceManager.Instance != null) data.hutangSuap = ResourceManager.Instance.HutangSuap;
+        if (ExposureManager.Instance != null) data.eksposurTerungkap = ExposureManager.Instance.Terungkap;
+        if (GameManager.Instance != null) data.waktuFase = GameManager.Instance.WaktuFase;
+        if (BuildManager.Instance != null) data.tingkatBuka = BuildManager.Instance.tingkatBuka;
+        if (EventBerlangsung.Instance != null) data.eventAktif = EventBerlangsung.Instance.daftar.ToArray();
 
         AksiTambahan extra = AksiTambahan.Instance;
         if (extra != null)
@@ -208,6 +268,7 @@ public class SaveSystem : MonoBehaviour
                 compliance = l.compliance,
                 auraPerDay = l.auraPerDay,
                 canWorkNight = l.canWorkNight,
+                gaji = l.gaji,
                 isStriking = l.isStriking,
                 hariTerakhirDikurung = l.hariTerakhirDikurung,
                 hariMenginap = l.hariMenginap,
@@ -249,7 +310,11 @@ public class SaveSystem : MonoBehaviour
     {
         GameManager gm = GameManager.Instance;
 
-        if (ExposureManager.Instance != null) ExposureManager.Instance.SetData(data.exposure);
+        if (ExposureManager.Instance != null)
+        {
+            ExposureManager.Instance.Terungkap = data.eksposurTerungkap;
+            ExposureManager.Instance.SetData(data.exposure);
+        }
         if (ActionManager.Instance != null) ActionManager.Instance.jumlahSuapInv = data.bribeCount;
         if (WorldDirectorAI.Instance != null) WorldDirectorAI.Instance.investigatorSpawnBonus = data.investigatorSpawnBonus;
         if (WorldDirectorAI.Instance != null) WorldDirectorAI.Instance.kecurigaan = data.kecurigaan;
@@ -294,6 +359,7 @@ public class SaveSystem : MonoBehaviour
                 ai.compliance = d.compliance;
                 ai.auraPerDay = d.auraPerDay;
                 ai.canWorkNight = d.canWorkNight;
+                if (d.gaji > 0) ai.gaji = d.gaji;
                 ai.RestoreStrike(d.isStriking);
                 ai.hariTerakhirDikurung = d.hariTerakhirDikurung;
                 if (data.version >= 4)

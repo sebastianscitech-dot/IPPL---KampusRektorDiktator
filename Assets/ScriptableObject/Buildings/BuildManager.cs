@@ -17,9 +17,14 @@ public class BuildManager : MonoBehaviour
     [Header("Build Mode")]
     public bool isBuildMode = false;
 
+    [HideInInspector] public int tingkatBuka; // Berapa gedung di Aturan.UrutanBuka yang sudah terbuka
+
     public BuildingData Dipilih { get; private set; }   // Jenis yang mau dibangun
     public Building Terpilih { get; private set; }      // Gedung yang sedang diklik
     public bool SedangPindah { get; private set; }
+    public bool ModeJalan { get; private set; }
+    private bool hapusJalan;
+    private Vector2Int petakTerakhir;
     public string Pesan { get; private set; } = "";
 
     private SpriteRenderer bayangan;
@@ -30,8 +35,37 @@ public class BuildManager : MonoBehaviour
         else Instance = this;
     }
 
+    public bool Terbuka(BuildingType tipe)
+    {
+        if (Sandbox.Aktif || tipe == BuildingType.Kelas || tipe == BuildingType.RuangDosen) return true;
+        if (tipe == BuildingType.RuangBawahTanah)
+            return AuraManager.Instance != null && AuraManager.Instance.Category == AuraManager.AuraCategory.Gelap;
+        for (int i = 0; i < tingkatBuka && i < Aturan.UrutanBuka.Length; i++)
+            if (Aturan.UrutanBuka[i].tipe == tipe) return true;
+        return false;
+    }
+
+    public void CekBuka()
+    {
+        ResourceManager r = ResourceManager.Instance;
+        if (r == null || Sandbox.Aktif) return;
+        int baru = Aturan.TingkatBuka(tingkatBuka, r.Money, r.HumanCount);
+        if (baru == tingkatBuka) return;
+
+        for (int i = tingkatBuka; i < baru; i++)
+        {
+            string nama = Cari(Aturan.UrutanBuka[i].tipe).buildingName;
+            if (LaporanHarianUI.Instance != null) LaporanHarianUI.Instance.Catat($"Gedung baru terbuka: {nama}");
+            Notifikasi.Kirim($"Bangunan baru terbuka: {nama}!");
+        }
+        tingkatBuka = baru;
+        OnBerubah?.Invoke();
+    }
+
     private void Update()
     {
+        CekBuka();
+
         if (GameManager.Instance != null && (GameManager.Instance.IsEventActive || GameManager.Instance.IsGameOver || GameManager.Instance.IsPaused))
         {
             SembunyikanBayangan();
@@ -47,6 +81,8 @@ public class BuildManager : MonoBehaviour
 
         if (Mouse.current.rightButton.wasPressedThisFrame) Batal();
 
+        if (ModeJalan) { CatJalan(Vector2Int.RoundToInt(pos)); return; }
+
         if (Mouse.current.leftButton.wasPressedThisFrame)
         {
             if (EventSystem.current.IsPointerOverGameObject()) return;
@@ -54,8 +90,17 @@ public class BuildManager : MonoBehaviour
         }
     }
 
+    // Tombol [B] di HUD
+    public void ToggleMode()
+    {
+        GameManager gm = GameManager.Instance;
+        if (gm != null && (gm.IsEventActive || gm.IsGameOver || gm.IsPaused)) return;
+        SetBuildMode(!isBuildMode);
+    }
+
     public void SetBuildMode(bool aktif)
     {
+        if (aktif && !isBuildMode && !KunciTab.Bebas) return; // Tab lain masih terbuka
         isBuildMode = aktif;
         Batal();
         if (!aktif) SembunyikanBayangan();
@@ -90,8 +135,45 @@ public class BuildManager : MonoBehaviour
         else { Terpilih = null; Lapor(""); }
     }
 
+    public void PilihJalan()
+    {
+        Batal();
+        ModeJalan = true;
+        Lapor($"Jalan {GameManager.Harga(Aturan.BiayaJalan)} per petak. Klik lalu tarik. Mulai dari jalan buatanmu untuk menghapus.");
+    }
+
+    // Tahan klik kiri untuk mengecat jalan; petak di antara dua posisi kursor ikut terisi
+    private void CatJalan(Vector2Int petak)
+    {
+        if (!Mouse.current.leftButton.isPressed || EventSystem.current.IsPointerOverGameObject()) return;
+        if (Mouse.current.leftButton.wasPressedThisFrame)
+        {
+            hapusJalan = PetaKampus.AdaJalanBangun(petak);
+            petakTerakhir = petak;
+        }
+        Vector2Int dari = petakTerakhir;
+        petakTerakhir = petak;
+        int langkah = Mathf.Max(1, Mathf.Max(Mathf.Abs(petak.x - dari.x), Mathf.Abs(petak.y - dari.y)));
+        for (int i = 0; i <= langkah; i++)
+            UbahJalan(Vector2Int.RoundToInt(Vector2.Lerp(dari, petak, i / (float)langkah)), hapusJalan);
+    }
+
+    public void UbahJalan(Vector2Int petak, bool hapus)
+    {
+        if (hapus)
+        {
+            if (BolehBongkar()) PetaKampus.Instance.HapusJalan(petak);
+            return;
+        }
+        if (!PetaKampus.BisaDibuatJalan(petak) || !BolehBangun()) return;
+        if (!ResourceManager.Instance.SpendMoney(GameManager.Harga(Aturan.BiayaJalan))) { Lapor("Uang tidak cukup"); return; }
+        PetaKampus.Instance.TambahJalan(petak);
+    }
+
     public void Pilih(int index)
     {
+        if (!Terbuka(jenis[index].type)) { Lapor("Gedung ini belum terbuka"); return; }
+        ModeJalan = false;
         Dipilih = jenis[index];
         Terpilih = null;
         SedangPindah = false;
@@ -100,18 +182,19 @@ public class BuildManager : MonoBehaviour
 
     public void Batal()
     {
+        ModeJalan = false;
         Dipilih = null;
         Terpilih = null;
         SedangPindah = false;
         Lapor("");
     }
 
-    // Bangun dan upgrade hanya saat fase Starting
-    private bool BolehBangun()
+    // Malam waktunya istirahat: tidak ada pembangunan
+    public bool BolehBangun()
     {
         GameManager gm = GameManager.Instance;
-        if (gm == null || gm.CurrentPhase == GameManager.GamePhase.Starting) return true;
-        Lapor("Membangun dan upgrade hanya bisa di fase Starting");
+        if (Sandbox.Aktif || gm == null || gm.CurrentPhase != GameManager.GamePhase.Malam) return true;
+        Lapor("Tidak bisa membangun atau upgrade saat Malam");
         return false;
     }
 
@@ -119,23 +202,49 @@ public class BuildManager : MonoBehaviour
     private bool BolehBongkar()
     {
         GameManager gm = GameManager.Instance;
-        if (gm == null || gm.CurrentPhase != GameManager.GamePhase.Siang) return true;
+        if (Sandbox.Aktif || gm == null || gm.CurrentPhase != GameManager.GamePhase.Siang) return true;
         Lapor("Gedung tidak bisa dipindah atau dihancurkan saat Siang");
         return false;
     }
 
     // Harga sesudah diskon dari Pekerja
-    public static int Harga(int dasar) => Mathf.RoundToInt(dasar * (1f - StaffAI.DiskonBangun));
+    public static int Harga(int dasar) => GameManager.Harga(Mathf.RoundToInt(dasar * (1f - StaffAI.DiskonBangun)));
 
     public bool Bangun(BuildingData data, Vector2 pos)
     {
         if (!BolehBangun()) return false;
-        if (!Building.Kosong(pos, data.size)) { Lapor("Tempat itu sudah terisi"); return false; }
+        if (!Building.Kosong(pos, data.size)) { Lapor("Tidak bisa di situ: terisi, jalan, rawa, atau luar lahan"); return false; }
         if (!ResourceManager.Instance.SpendMoney(Harga(data.cost))) { Lapor("Uang tidak cukup"); return false; }
 
-        Taruh(data, pos, 1, false);
-        Lapor($"{data.buildingName} dibangun");
+        Building b = Taruh(data, pos, 1, false);
+        GameManager gm = GameManager.Instance;
+        if (gm != null && gm.CurrentPhase == GameManager.GamePhase.Starting && !Sandbox.Aktif)
+        {
+            b.konstruksi = true;
+            b.Terapkan();
+            Lapor($"{data.buildingName} mulai dibangun, jadi saat Pagi");
+            return true;
+        }
+
+        int denda = gm == null || gm.CurrentPhase == GameManager.GamePhase.Starting ? 0 : Aturan.DendaBangunDekat(MahasiswaDekat(b));
+        if (denda > 0) AuraManager.Instance.AddAura(-denda);
+        Lapor(denda > 0 ? $"{data.buildingName} dibangun. Mahasiswa terganggu: Aura -{denda}" : $"{data.buildingName} dibangun");
         return true;
+    }
+
+    private static int MahasiswaDekat(Building b)
+    {
+        Vector2 q = b.transform.position;
+        int n = 0;
+        foreach (var m in FindObjectsByType<StudentAI>(FindObjectsInactive.Exclude))
+        {
+            Vector2 p = m.transform.position;
+            if (m.DiLuar) continue;
+            float dx = Mathf.Max(0f, Mathf.Abs(p.x - q.x) - b.data.size.x * 0.5f);
+            float dy = Mathf.Max(0f, Mathf.Abs(p.y - q.y) - b.data.size.y * 0.5f);
+            if (new Vector2(dx, dy).magnitude <= 2f) n++;
+        }
+        return n;
     }
 
     // Memunculkan gedung tanpa biaya (dipakai juga oleh SaveSystem)
@@ -153,13 +262,18 @@ public class BuildManager : MonoBehaviour
 
     public void Upgrade()
     {
-        if (Terpilih == null || !BolehBangun()) return;
-        if (Terpilih.level >= Building.LevelMaks) { Lapor("Sudah level maksimal"); return; }
-        if (!ResourceManager.Instance.SpendMoney(Harga(Terpilih.BiayaUpgrade))) { Lapor("Uang tidak cukup"); return; }
+        if (Terpilih != null) UpgradeGedung(Terpilih);
+    }
 
-        Terpilih.level++;
-        Terpilih.Terapkan();
-        Lapor($"{Terpilih.data.buildingName} naik ke level {Terpilih.level}");
+    public void UpgradeGedung(Building g)
+    {
+        if (!BolehBangun()) return;
+        if (g.level >= Building.LevelMaks) { Lapor("Sudah level maksimal"); return; }
+        if (!ResourceManager.Instance.SpendMoney(Harga(g.BiayaUpgrade))) { Lapor("Uang tidak cukup"); return; }
+
+        g.level++;
+        g.Terapkan();
+        Lapor($"{g.data.buildingName} naik ke level {g.level}");
     }
 
     public void Pindah()
@@ -172,7 +286,7 @@ public class BuildManager : MonoBehaviour
     public bool PindahKe(Vector2 pos)
     {
         if (Terpilih == null || !BolehBongkar()) return false;
-        if (!Building.Kosong(pos, Terpilih.data.size, Terpilih)) { Lapor("Tempat itu sudah terisi"); return false; }
+        if (!Building.Kosong(pos, Terpilih.data.size, Terpilih)) { Lapor("Tidak bisa di situ: terisi, jalan, rawa, atau luar lahan"); return false; }
 
         Terpilih.transform.position = new Vector3(pos.x, pos.y, 0f);
         SedangPindah = false;
@@ -182,14 +296,19 @@ public class BuildManager : MonoBehaviour
 
     public void Hancurkan()
     {
-        if (Terpilih == null || !BolehBongkar()) return;
-        if (Terpilih.data.type == BuildingType.KantorRektor) { Lapor("Kantor Rektor tidak bisa dihancurkan"); return; }
+        if (Terpilih != null) HancurkanGedung(Terpilih);
+    }
 
-        int kembali = Terpilih.data.cost / 2;
-        ResourceManager.Instance.AddMoney(kembali);
-        Terpilih.gameObject.SetActive(false); // Langsung keluar dari daftar gedung
-        Destroy(Terpilih.gameObject);
-        Terpilih = null;
+    public void HancurkanGedung(Building g)
+    {
+        if (!BolehBongkar()) return;
+        if (g.data.type == BuildingType.KantorRektor && !Sandbox.Aktif) { Lapor("Kantor Rektor tidak bisa dihancurkan"); return; }
+
+        int kembali = g.data.cost / 2;
+        ResourceManager.Instance.AddMoney(kembali, false);
+        g.gameObject.SetActive(false); // Langsung keluar dari daftar gedung
+        Destroy(g.gameObject);
+        if (Terpilih == g) Terpilih = null;
         SedangPindah = false;
         Lapor($"Gedung dihancurkan, uang kembali {kembali}");
     }
@@ -204,7 +323,7 @@ public class BuildManager : MonoBehaviour
     private void GambarBayangan(Vector2 pos)
     {
         BuildingData data = SedangPindah && Terpilih != null ? Terpilih.data : Dipilih;
-        if (data == null) { SembunyikanBayangan(); return; }
+        if (data == null && !ModeJalan) { SembunyikanBayangan(); return; }
 
         if (bayangan == null)
         {
@@ -216,8 +335,9 @@ public class BuildManager : MonoBehaviour
         }
         bayangan.gameObject.SetActive(true);
         bayangan.transform.position = pos;
-        bayangan.transform.localScale = new Vector3(data.size.x, data.size.y, 1f);
-        bool bisa = Building.Kosong(pos, data.size, SedangPindah ? Terpilih : null);
+        Vector2Int ukuran = ModeJalan ? Vector2Int.one : data.size;
+        bayangan.transform.localScale = new Vector3(ukuran.x, ukuran.y, 1f);
+        bool bisa = ModeJalan ? PetaKampus.BisaDibuatJalan(Vector2Int.RoundToInt(pos)) : Building.Kosong(pos, data.size, SedangPindah ? Terpilih : null);
         bayangan.color = bisa ? new Color(0f, 1f, 0f, 0.4f) : new Color(1f, 0f, 0f, 0.4f);
     }
 

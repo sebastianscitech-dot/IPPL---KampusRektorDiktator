@@ -35,6 +35,19 @@ public class CameraController : MonoBehaviour
         }
     }
 
+    // Pandangan berhenti di tepi peta; sisi bawah diberi kelonggaran karena tertutup HUD
+    private void BatasiKePeta()
+    {
+        Rect k = PetaKampus.Kotak;
+        float t = cam.orthographicSize, l = t * cam.aspect;
+        Vector3 p = transform.position;
+        p.x = Jepit(p.x, k.xMin - 1f + l, k.xMax + 1f - l);
+        p.y = Jepit(p.y, k.yMin - t * 0.45f + t, k.yMax + 1f - t);
+        transform.position = p;
+    }
+
+    private static float Jepit(float x, float min, float maks) => min > maks ? (min + maks) * 0.5f : Mathf.Clamp(x, min, maks);
+
     private void LateUpdate()
     {
         bool isBuildMode = BuildManager.Instance != null && BuildManager.Instance.isBuildMode;
@@ -48,7 +61,8 @@ public class CameraController : MonoBehaviour
             if (Keyboard.current.aKey.isPressed || Keyboard.current.leftArrowKey.isPressed) moveInput.x -= 1;
 
             Vector3 moveDir = new Vector3(moveInput.x, moveInput.y, 0).normalized;
-            transform.position += moveDir * freecamSpeed * Time.deltaTime;
+            Vector3 p = transform.position + moveDir * freecamSpeed * Time.deltaTime;
+            transform.position = p;
         }
         else
         {
@@ -58,5 +72,7 @@ public class CameraController : MonoBehaviour
                 transform.position = Vector3.SmoothDamp(transform.position, targetPos, ref cameraVelocity, smoothTime);
             }
         }
+
+        BatasiKePeta();
     }
 }

@@ -9,7 +9,7 @@ public class BuildingData : ScriptableObject
     public string buildingName;
     public int cost;
     public Vector2Int size = new Vector2Int(2, 2);
-    [Tooltip("Kelas: mahasiswa. Rumah/Kantor Rektor: dosen+staf. Ruang Dosen: dosen.")]
+    [Tooltip("Kelas: mahasiswa. Ruang Dosen (Rumah)/Kantor Rektor: dosen+staf. Ruang Disiplin (RuangDosen): dosen.")]
     public int capacity;
     public int auraPerDay;
     public Color warna = Color.white;

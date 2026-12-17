@@ -14,7 +14,25 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GameEvent
   eventTitle: Dosen Killer
   description: Dosen galak datang. Mahasiswa panik!
-  category: 1
+  jalur: 0
+  ambangAura: 0
   baseWeight: 1
-  auraImpact: -15
-  moneyImpact: -50
+  auraImpact: 2
+  moneyImpact: -40
+  kecurigaanImpact: 0
+  teksPilihanA: Tegur dosennya
+  teksPilihanB: Biarkan, demi disiplin
+  auraB: -8
+  uangB: 30
+  kecurigaanB: 0
+  pinjaman: 0
+  korban: 0
+  mahasiswaMenetap: 0
+  kepatuhanDosen: 0
+  kegilaanDosen: 0
+  investigatorDatang: 0
+  durasiMin: 0
+  durasiMaks: 0
+  pengaliUKT: 1
+  biayaPerBangunan: 0
+  auraHarian: 0

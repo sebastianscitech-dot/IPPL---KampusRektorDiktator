@@ -14,6 +14,11 @@ public class AksiTambahan : MonoBehaviour
     public int biayaBonus = 60;
     public int biayaMakan = 20;
 
+    // Harga hari ini
+    public int HargaTraktir => GameManager.Harga(biayaTraktir);
+    public int HargaBonus => GameManager.Harga(biayaBonus);
+    public int HargaMakan => GameManager.Harga(biayaMakan);
+
     [Header("Homeless Guy")]
     public float peluangHomeless = 0.25f;
     public int maksHomeless = 3;
@@ -43,22 +48,22 @@ public class AksiTambahan : MonoBehaviour
     }
 
     // ---------- Aksi baik ----------
-    public bool BisaTraktir => hariTraktir != Hari && Uang >= biayaTraktir;
+    public bool BisaTraktir => hariTraktir != Hari && Uang >= HargaTraktir;
 
     public void Traktir()
     {
-        if (!BisaTraktir || !Bayar(biayaTraktir)) return;
+        if (!BisaTraktir || !Bayar(HargaTraktir)) return;
         hariTraktir = Hari;
         AuraManager.Instance.AddAura(8f);
         foreach (var d in FindObjectsByType<LecturerAI>(FindObjectsInactive.Exclude)) d.UbahKegilaan(-10f);
         Catat("Rektor mentraktir satu kampus");
     }
 
-    public bool BisaBonus(HumanAI orang) => orang.hariBonus != Hari && Uang >= biayaBonus;
+    public bool BisaBonus(HumanAI orang) => orang.hariBonus != Hari && Uang >= HargaBonus;
 
     public void BeriBonus(HumanAI orang)
     {
-        if (!BisaBonus(orang) || !Bayar(biayaBonus)) return;
+        if (!BisaBonus(orang) || !Bayar(HargaBonus)) return;
         orang.hariBonus = Hari;
         if (orang is LecturerAI d)
         {
@@ -71,12 +76,12 @@ public class AksiTambahan : MonoBehaviour
 
     public void BeriMakan(HomelessAI h)
     {
-        if (!BisaMakan(h) || !Bayar(biayaMakan)) return;
+        if (!BisaMakan(h) || !Bayar(HargaMakan)) return;
         h.hariBonus = Hari;
         AuraManager.Instance.AddAura(4f);
     }
 
-    public bool BisaMakan(HomelessAI h) => h.hariBonus != Hari && Uang >= biayaMakan;
+    public bool BisaMakan(HomelessAI h) => h.hariBonus != Hari && Uang >= HargaMakan;
 
     // ---------- Staf dan dosen ----------
     public void GantiProfesi(StaffAI s)
@@ -130,16 +135,6 @@ public class AksiTambahan : MonoBehaviour
         Catat("Seseorang diubah menjadi makhluk penjaga");
     }
 
-    public void KorbankanHomeless(HomelessAI h)
-    {
-        if (!Kotor.BisaAksiKotor()) return;
-        h.gameObject.SetActive(false);
-        Destroy(h.gameObject);
-        ResourceManager.Instance.AddMoney(60);
-        Kotor.Konsekuensi(6f, 10f);
-        Catat("Seorang Homeless Guy menghilang");
-    }
-
     public void Usir(HomelessAI h)
     {
         h.gameObject.SetActive(false);
@@ -159,7 +154,7 @@ public class AksiTambahan : MonoBehaviour
     // Dosen yang mati diarsipkan supaya bisa di-clone
     private void Arsipkan(LecturerAI d)
     {
-        dosenMati.Add(new LecturerData { lecturerName = d.lecturerName, auraPerDay = d.auraPerDay, canWorkNight = d.canWorkNight, sifat = d.sifat });
+        dosenMati.Add(new LecturerData { salary = d.gaji, lecturerName = d.lecturerName, auraPerDay = d.auraPerDay, canWorkNight = d.canWorkNight, sifat = d.sifat });
         d.gameObject.SetActive(false);
         Destroy(d.gameObject);
         GameManager.Instance.lecturerCount--;
@@ -185,6 +180,7 @@ public class AksiTambahan : MonoBehaviour
         LecturerAI klon = Instantiate(GameManager.Instance.lecturerPrefab, Vector3.zero, Quaternion.identity).GetComponent<LecturerAI>();
         klon.lecturerName = asli.lecturerName.Replace(" (Klon)", "") + " (Klon)";
         klon.auraPerDay = asli.auraPerDay;
+        if (asli.salary > 0) klon.gaji = asli.salary;
         klon.canWorkNight = asli.canWorkNight;
         klon.compliance = 100f;
         klon.sifat = asli.sifat;
@@ -238,7 +234,7 @@ public class AksiTambahan : MonoBehaviour
         if (!BisaPinjam) return;
         utang = Aturan.PinjamanKembali;
         jatuhTempo = Hari + Aturan.TenorPinjaman;
-        ResourceManager.Instance.AddMoney(Aturan.Pinjaman);
+        ResourceManager.Instance.AddMoney(Aturan.Pinjaman, false);
         Catat($"Berutang pada pihak luar, jatuh tempo hari {jatuhTempo}");
     }
 
@@ -277,7 +273,7 @@ public class AksiTambahan : MonoBehaviour
     {
         if (homelessPrefab == null || Random.value > peluangHomeless) return;
         if (FindObjectsByType<HomelessAI>(FindObjectsInactive.Exclude).Length >= maksHomeless) return;
-        Instantiate(homelessPrefab, new Vector3(Random.Range(-8f, 8f), -6f, 0f), Quaternion.identity);
+        Instantiate(homelessPrefab, Vector3.zero, Quaternion.identity).GetComponent<HumanAI>().DatangDariSelatan();
         Catat("Seorang Homeless Guy datang");
     }
 }

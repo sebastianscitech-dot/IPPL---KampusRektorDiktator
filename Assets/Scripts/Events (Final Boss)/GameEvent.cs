@@ -6,8 +6,10 @@ public class GameEvent : ScriptableObject
     public string eventTitle;
     [TextArea] public string description;
 
-    public enum EventCategory { Positif, Negatif, Aneh }
-    public EventCategory category;
+    // Netral dan Langka bisa muncul kapan saja; Terang/Gelap baru muncul setelah Aura sejauh ambangAura
+    public enum Jalur { Netral, Terang, Gelap, Langka }
+    public Jalur jalur;
+    public float ambangAura = 10f;
     public float baseWeight = 1f;
 
     [Header("Dampak Event (Impact)")] // TAMBAHAN BARU
@@ -22,6 +24,20 @@ public class GameEvent : ScriptableObject
     public int uangB;
     public float kecurigaanB;
 
-    [Tooltip("Tawaran pihak gelap: hanya muncul saat Aura di bawah 0")]
-    public bool hanyaAuraGelap;
+    [Header("Efek khusus (hanya Pilihan A)")]
+    public int pinjaman;          // Uang pinjaman dari orang tak terpercaya, kembali +20%
+    public int korban;            // Mahasiswa yang dikorbankan
+    public int mahasiswaMenetap;  // Mahasiswa yang menginap tanpa disuruh selama durasi event
+    public float kepatuhanDosen;
+    public float kegilaanDosen;
+    public bool investigatorDatang;
+
+    [Header("Event beberapa hari (durasi 0 = sekali jadi). Berlaku kalau memilih Pilihan A")]
+    public int durasiMin;
+    public int durasiMaks;
+    public float pengaliUKT = 1f;
+    public int biayaPerBangunan;
+    public float auraHarian;
+
+    public bool Berdurasi => durasiMaks > 0;
 }

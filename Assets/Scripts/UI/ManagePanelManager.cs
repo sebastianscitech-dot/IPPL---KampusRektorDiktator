@@ -26,11 +26,15 @@ public class ManagePanelManager : MonoBehaviour
 
     public void TogglePanel()
     {
-        if (managePanel != null)
+        if (managePanel == null) return;
+        bool buka = !managePanel.activeSelf;
+        if (buka)
         {
-            isPanelOpen = !isPanelOpen;
-            managePanel.SetActive(isPanelOpen);
+            GameManager gm = GameManager.Instance;
+            if (!KunciTab.Bebas || (gm != null && (gm.IsEventActive || gm.IsPaused || gm.IsGameOver))) return;
         }
+        isPanelOpen = buka;
+        managePanel.SetActive(buka);
     }
 
     public void ClosePanel()

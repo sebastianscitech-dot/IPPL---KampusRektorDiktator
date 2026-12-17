@@ -13,15 +13,28 @@ public class AuthManager : MonoBehaviour
     private void Start()
     {
         inputNama.text = PlayerPrefs.GetString("RektorName", "");
-        if (btnLanjutkan != null) btnLanjutkan.interactable = System.IO.File.Exists(SaveSystem.LokasiSave);
+        if (btnLanjutkan != null) btnLanjutkan.interactable = SaveSystem.AdaSave;
+
+        AkunUI.PasangTombol();
+        if (Akun.SudahMasuk && Akun.Terpasang) Akun.CekHak((punya, pesan) => { });
+
+        // Tawaran Sandbox muncul sekali setiap game dibuka, selama belum dibeli
+        if (!sudahDitawari && !Akun.PunyaSandbox) AkunUI.Tampil(MulaiSandbox);
+        sudahDitawari = true;
     }
 
-    public void Lanjutkan()
+    private static bool sudahDitawari;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetTawaran() => sudahDitawari = false;
+
+    public void Lanjutkan() => PilihSlot.Tampil("Lanjutkan dari slot mana?", PilihSlot.Mode.Muat, slot =>
     {
+        SaveSystem.Slot = slot;
         Sandbox.Atur(false);
         SaveSystem.muatSaatMulai = true;
         SceneManager.LoadScene("Gameplay");
-    }
+    });
 
     public void Keluar()
     {
@@ -34,13 +47,22 @@ public class AuthManager : MonoBehaviour
 
     public void MulaiSandbox()
     {
+        // Sandbox harus dibeli. Di Unity Editor tetap terbuka selama server belum dipasang, untuk pengembangan.
+        if (!Akun.PunyaSandbox && !(Application.isEditor && !Akun.Terpasang))
+        {
+            AkunUI.Tampil(MulaiSandbox);
+            return;
+        }
+
         Sandbox.Atur(true);
         SaveSystem.muatSaatMulai = false;
         SceneManager.LoadScene("Gameplay");
     }
 
-    public void Login()
+    // Tombol Mulai Baru: pilih slot dulu
+    public void Login() => PilihSlot.Tampil("Mulai baru di slot mana?", PilihSlot.Mode.Baru, slot =>
     {
+        SaveSystem.Slot = slot;
         Sandbox.Atur(false);
         SaveSystem.muatSaatMulai = false;
 
@@ -61,5 +83,5 @@ public class AuthManager : MonoBehaviour
 
         // Pindah ke Scene Gameplay
         SceneManager.LoadScene("Gameplay");
-    }
+    });
 }

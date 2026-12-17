@@ -9,6 +9,7 @@ public class ExposureManager : MonoBehaviour
     [SerializeField] private float ratePerInvestigator = 0.5f;
 
     public float Exposure => currentExposure;
+    public bool Terungkap { get; set; } // Sudah pernah ada Investigator
     private int activeInvestigators = 0;
 
     public event Action<float> OnExposureChanged;
@@ -36,10 +37,15 @@ public class ExposureManager : MonoBehaviour
     public void SetData(float savedExposure)
     {
         currentExposure = Mathf.Clamp(savedExposure, 0f, 100f);
+        if (currentExposure > 0f) Terungkap = true;
         OnExposureChanged?.Invoke(currentExposure);
     }
 
-    public void RegisterInvestigator() => activeInvestigators++;
+    public void RegisterInvestigator()
+    {
+        activeInvestigators++;
+        Terungkap = true;
+    }
     public void UnregisterInvestigator() => activeInvestigators = Mathf.Max(0, activeInvestigators - 1);
     public void ReduceExposure(float amount)
     {

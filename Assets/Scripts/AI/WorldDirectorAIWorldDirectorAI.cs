@@ -17,7 +17,7 @@ public class WorldDirectorAI : MonoBehaviour
     [Header("Kecurigaan")]
     [Tooltip("Naik karena aksi kotor. Mencapai ambang = Investigator datang (tidak saat Aura Terang).")]
     public float kecurigaan = 0f;
-    public float ambangKecurigaan = 50f;
+    public float ambangKecurigaan = 10f;
 
     private void Awake()
     {
@@ -25,44 +25,40 @@ public class WorldDirectorAI : MonoBehaviour
         else Instance = this;
     }
 
-    public GameEvent PickRandomEvent()
+    public IReadOnlyList<GameEvent> SemuaEvent => allEvents;
+
+    public GameEvent PickRandomEvent(GameEvent kecuali = null)
     {
-        if (allEvents.Count == 0) return null;
-
         float aura = AuraManager.Instance.Aura;
-        // Rumus dari SRS: t = (aura + 100) / 200 (0 = Gelap, 1 = Terang)
-        float t = (aura + 100f) / 200f;
+        float total = 0f;
+        var bobot = new List<float>();
 
-        float totalWeight = 0f;
-        List<float> weights = new List<float>();
-
-        // Hitung bobot tiap event
         foreach (var evt in allEvents)
         {
-            float weight = evt.baseWeight;
-            if (evt.category == GameEvent.EventCategory.Positif)
-                weight *= Mathf.Lerp(0.3f, 2f, t);
-            else if (evt.category == GameEvent.EventCategory.Negatif)
-                weight *= Mathf.Lerp(2f, 0.3f, t);
-            // Event "Aneh" bobotnya tetap
-            if (evt.hanyaAuraGelap && aura >= 0f) weight = 0f;
-
-            weights.Add(weight);
-            totalWeight += weight;
+            float b = evt != kecuali && Bisa(evt) ? Aturan.BobotEvent(evt.jalur, evt.ambangAura, evt.baseWeight, aura) : 0f;
+            bobot.Add(b);
+            total += b;
         }
 
         // Pilih pakai Roulette Wheel
-        float randomPoint = Random.Range(0f, totalWeight);
+        float titik = Random.Range(0f, total);
         for (int i = 0; i < allEvents.Count; i++)
         {
-            if (randomPoint < weights[i])
-                return allEvents[i];
-            randomPoint -= weights[i];
+            if (titik < bobot[i]) return allEvents[i];
+            titik -= bobot[i];
         }
-
-
-        return allEvents[0]; // Fallback
+        return null;
     }
+
+    // Event hanya dipilih kalau orang yang terkena memang ada
+    private static bool Bisa(GameEvent evt)
+    {
+        if (evt.Berdurasi && EventBerlangsung.Instance != null && EventBerlangsung.Instance.Ada(evt.eventTitle)) return false;
+        if ((evt.kepatuhanDosen != 0f || evt.kegilaanDosen != 0f) && GameManager.Instance.lecturerCount <= 0) return false;
+        int perlu = Mathf.Max(evt.korban, evt.mahasiswaMenetap > 0 ? 1 : 0);
+        return perlu == 0 || StudentAI.TanpaBintang().Length >= perlu;
+    }
+
     public void TambahKecurigaan(float jumlah)
     {
         kecurigaan += jumlah;
@@ -90,8 +86,8 @@ public class WorldDirectorAI : MonoBehaviour
             for (int i = 0; i < totalToSpawn; i++)
             {
                 if (MakhlukAI.TakutiSatu()) continue; // Makhluk penjaga mengusirnya
-                Vector3 spawnPos = new Vector3(15f, 10f + (i * 2f), 0f); // Kasih jarak dikit biar gak tumpuk
-                Instantiate(investigatorPrefab, spawnPos, Quaternion.identity);
+                Vector3 spawnPos = new Vector3(-1.5f + Random.Range(-3f, 3f), -12f - (i * 1.5f), 0f); // Datang dari selatan
+                Instantiate(investigatorPrefab, spawnPos, Quaternion.identity).GetComponent<InvestigatorAI>().MunculPelan();
             }
 
             Debug.LogWarning($"INVESTIGATOR DATANG! Total: {totalToSpawn} (Bonus: {investigatorSpawnBonus})");

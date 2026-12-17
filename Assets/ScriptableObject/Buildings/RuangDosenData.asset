@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: RuangDosenData
   m_EditorClassIdentifier: Assembly-CSharp::BuildingData
   type: 2
-  buildingName: Ruang Dosen
+  buildingName: Ruang Disiplin
   cost: 120
   size: {x: 2, y: 2}
   capacity: 4

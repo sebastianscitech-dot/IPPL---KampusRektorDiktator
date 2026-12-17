@@ -18,42 +18,6 @@ public class ActionManager : MonoBehaviour
         if (GameManager.Instance != null) GameManager.Instance.BuyAds();
     }
 
-    // 2. PECAT DOSEN
-    public void FireLecturerAction()
-    {
-        if (GameManager.Instance != null && GameManager.Instance.IsGameOver) return;
-
-        LecturerAI[] lecturers = FindObjectsByType<LecturerAI>(FindObjectsInactive.Exclude);
-        if (lecturers.Length > 0)
-        {
-            Destroy(lecturers[0].gameObject);
-            GameManager.Instance.lecturerCount--; // Kurangi jumlah dosen di GameManager
-            Debug.Log("<color=orange>Dosen dipecat!</color> Gaji berkurang.");
-        }
-        else
-        {
-            Debug.LogWarning("Tidak ada dosen yang bisa dipecat!");
-        }
-    }
-
-    // 3. PECAT STAF
-    public void FireStaffAction()
-    {
-        if (GameManager.Instance != null && GameManager.Instance.IsGameOver) return;
-
-        StaffAI[] staffs = FindObjectsByType<StaffAI>(FindObjectsInactive.Exclude);
-        if (staffs.Length > 0)
-        {
-            Destroy(staffs[0].gameObject);
-            GameManager.Instance.staffCount--; // Kurangi jumlah staf di GameManager
-            Debug.Log("<color=orange>Staf dipecat!</color> Gaji berkurang.");
-        }
-        else
-        {
-            Debug.LogWarning("Tidak ada staf yang bisa dipecat!");
-        }
-    }
-
     // 4A. USIR INVESTIGATOR (BAYAR)
     public int GetBribeCost()
     {
@@ -62,7 +26,7 @@ public class ActionManager : MonoBehaviour
 
         // Bulatkan ke atas (Ceil) dan pastikan minimal 150
         int finalCost = Mathf.CeilToInt(calculatedCost);
-        return Mathf.Max(150, finalCost);
+        return GameManager.Harga(Mathf.Max(150, finalCost));
     }
 
     public void RemoveInvestigatorPayAction()

@@ -22,6 +22,14 @@ public class ResourceManager : MonoBehaviour
     // Akumulasi untuk laporan harian
     public int TotalMasuk { get; private set; }
     public int TotalKeluar { get; private set; }
+    public int TotalGaji { get; private set; }
+
+    public void BayarGaji(int jumlah)
+    {
+        if (Sandbox.Gratis) return;
+        TotalGaji += jumlah;
+        ForceSpendMoney(jumlah);
+    }
 
     private void Awake()
     {
@@ -36,8 +44,23 @@ public class ResourceManager : MonoBehaviour
         OnResourceChanged?.Invoke();
     }
 
-    public void AddMoney(int amount)
+    private int hutangSuap;
+    public int HutangSuap // Sisa yang harus dikembalikan ke penyuap
     {
+        get => hutangSuap;
+        set { hutangSuap = value; OnResourceChanged?.Invoke(); }
+    }
+    public int HariSuap { get; set; } // Hari terakhir mengambil uang suapan (0 = belum pernah)
+
+    // pendapatan = false untuk uang yang tidak dipotong penyuap (pinjaman, pengembalian, suapan itu sendiri)
+    public void AddMoney(int amount, bool pendapatan = true)
+    {
+        if (pendapatan && amount > 0 && HutangSuap > 0)
+        {
+            int potong = Aturan.PotonganSuap(amount, HutangSuap);
+            HutangSuap -= potong;
+            amount -= potong;
+        }
         Money += amount;
         TotalMasuk += amount;
         OnResourceChanged?.Invoke();
@@ -50,7 +73,7 @@ public class ResourceManager : MonoBehaviour
     }
     public bool SpendMoney(int amount)
     {
-        if (Sandbox.Aktif) return true;
+        if (Sandbox.Gratis) return true;
 
         if (Money >= amount && amount >= 0) // Biaya gak minus
         {
@@ -65,7 +88,7 @@ public class ResourceManager : MonoBehaviour
 
     public void ForceSpendMoney(int amount)
     {
-        if (Sandbox.Aktif) return;
+        if (Sandbox.Gratis) return;
 
         Money -= amount;
         TotalKeluar += amount;

@@ -40,18 +40,7 @@ public class StaffAI : HumanAI
     public static float RedamEksposur => Aturan.RedamEksposur(Jumlah(StaffType.Satpam));    // Satpam: Eksposur melambat
     public static float DiskonBangun => Aturan.DiskonBangun(Jumlah(StaffType.Pekerja));    // Pekerja: bangun lebih murah
 
-    public string Tugas
-    {
-        get
-        {
-            switch (staffType)
-            {
-                case StaffType.Admin: return "UKT +10% per Admin (maks 50%)";
-                case StaffType.Satpam: return "Eksposur 20% lebih lambat per Satpam (maks 60%)";
-                default: return "Biaya bangun -10% per Pekerja (maks 30%)";
-            }
-        }
-    }
+    public string Tugas => Aturan.Peran(staffType);
 
     protected override Vector2 PilihTujuan(GameManager.GamePhase fase)
     {

@@ -11,6 +11,17 @@ public class Building : MonoBehaviour
     public BuildingData data;
     public int level = 1;
     public bool awal; // Gedung bawaan sejak game dimulai
+    public bool konstruksi; // Dibangun saat Persiapan, jadi saat Pagi
+
+    public static void SelesaikanKonstruksi()
+    {
+        foreach (var b in Semua)
+        {
+            if (!b.konstruksi) continue;
+            b.konstruksi = false;
+            b.Terapkan();
+        }
+    }
 
     private TextMeshPro label;
 
@@ -18,8 +29,8 @@ public class Building : MonoBehaviour
     private void OnDisable() => Semua.Remove(this);
     private void Start() => Terapkan();
 
-    public int Kapasitas => data != null ? data.capacity * level : 0;
-    public int AuraHarian => data != null ? data.auraPerDay * level : 0;
+    public int Kapasitas => data != null && !konstruksi ? data.capacity * level : 0;
+    public int AuraHarian => data != null && !konstruksi ? data.auraPerDay * level : 0;
     public int BiayaUpgrade => data.cost * level;
 
     public static int TotalKapasitas(BuildingType tipe)
@@ -37,6 +48,7 @@ public class Building : MonoBehaviour
 
     public static bool Kosong(Vector2 posisi, Vector2Int ukuran, Building abaikan = null)
     {
+        if (ukuran != Vector2Int.one && !PetaKampus.BisaDibangun(posisi, ukuran)) return false;
         foreach (var b in Semua)
         {
             if (b == abaikan || b.data == null) continue;
@@ -57,7 +69,9 @@ public class Building : MonoBehaviour
         SpriteRenderer sr = GetComponent<SpriteRenderer>();
         if (sr != null)
         {
-            sr.color = data.warna;
+            Color warna = data.warna;
+            if (konstruksi) warna.a = 0.35f;
+            sr.color = warna;
             sr.sortingOrder = -5; // NPC digambar di atas gedung
         }
 
@@ -72,6 +86,7 @@ public class Building : MonoBehaviour
         label.transform.localScale = new Vector3(1f / data.size.x, 1f / data.size.y, 1f);
         label.rectTransform.sizeDelta = data.size;
         label.text = level > 1 ? $"{data.buildingName}\nLv {level}" : data.buildingName;
+        if (konstruksi) label.text += "\n(dibangun)";
     }
 
     // Efek harian, dipanggil GameManager tiap Pagi

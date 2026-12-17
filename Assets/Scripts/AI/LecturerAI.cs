@@ -15,6 +15,7 @@ public class LecturerAI : HumanAI
     public bool canWorkNight = false;
     public int hariTerakhirDikurung = 0;
 
+    public int gaji = 30;
     public float nyawa = 100f;
     public float kegilaan;
     public SifatDosen sifat;
@@ -46,6 +47,10 @@ public class LecturerAI : HumanAI
 
     private bool BisaMalam => canWorkNight ||
         (GameManager.Instance != null && hariMenginap == GameManager.Instance.CurrentDay);
+
+    // Dosen Night Owl tetap mengajar saat Malam
+    protected override bool Pulang(GameManager.GamePhase fase) =>
+        base.Pulang(fase) && !(fase == GameManager.GamePhase.Malam && canWorkNight);
 
     protected override bool Diam => isStriking; // Kalau mogok, dia diam aja
 

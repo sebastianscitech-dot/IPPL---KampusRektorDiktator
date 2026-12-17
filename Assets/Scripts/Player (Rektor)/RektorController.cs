@@ -48,6 +48,16 @@ public class RektorController : MonoBehaviour
             targetVelocity = Vector2.zero;
         }
 
-        rb.linearVelocity = Vector2.Lerp(rb.linearVelocity, targetVelocity, acceleration * Time.fixedDeltaTime);
+        Vector2 v = Vector2.Lerp(rb.linearVelocity, targetVelocity, acceleration * Time.fixedDeltaTime);
+
+        // Pagar dan rawa tidak bisa ditembus (geser menyusuri tepinya)
+        Vector2 p = rb.position;
+        float dt = Time.fixedDeltaTime * 2f;
+        if (PetaKampus.BisaLewat(p))
+        {
+            if (!PetaKampus.BisaLewat(p + new Vector2(v.x * dt, 0f))) v.x = 0f;
+            if (!PetaKampus.BisaLewat(p + new Vector2(0f, v.y * dt))) v.y = 0f;
+        }
+        rb.linearVelocity = v;
     }
 }

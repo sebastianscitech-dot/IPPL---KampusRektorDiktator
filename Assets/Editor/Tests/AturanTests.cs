@@ -42,6 +42,28 @@ public class AturanTests
     }
 
     [Test]
+    public void Gedung_TerbukaBertahapDanMakinSulit()
+    {
+        Assert.AreEqual(0, Aturan.TingkatBuka(0, 399, 8));
+        Assert.AreEqual(1, Aturan.TingkatBuka(0, 400, 8));
+        Assert.AreEqual(2, Aturan.TingkatBuka(1, 1000, 20));
+        Assert.AreEqual(2, Aturan.TingkatBuka(2, 0, 0)); // yang sudah terbuka tidak tertutup lagi
+        for (int i = 1; i < Aturan.UrutanBuka.Length; i++)
+        {
+            Assert.Greater(Aturan.UrutanBuka[i].uang, Aturan.UrutanBuka[i - 1].uang);
+            Assert.Greater(Aturan.UrutanBuka[i].mahasiswa, Aturan.UrutanBuka[i - 1].mahasiswa);
+        }
+    }
+
+    [Test]
+    public void BangunDekatMahasiswa_AdaBatasDenda()
+    {
+        Assert.AreEqual(0, Aturan.DendaBangunDekat(0));
+        Assert.AreEqual(4, Aturan.DendaBangunDekat(2));
+        Assert.AreEqual(10, Aturan.DendaBangunDekat(50));
+    }
+
+    [Test]
     public void SumberUang()
     {
         Assert.AreEqual(90, Aturan.DanaPenelitian(2, 1));
@@ -59,5 +81,46 @@ public class AturanTests
             Assert.That(d.compliance, Is.InRange(50f, 100f));
             Assert.That(d.kegilaan, Is.LessThan(Aturan.BatasGila));
         }
+    }
+
+    [Test]
+    public void Harga_NaikTiapHari()
+    {
+        Assert.AreEqual(100, Aturan.Harga(100, 1));
+        Assert.AreEqual(125, Aturan.Harga(100, 6));
+    }
+
+    [Test]
+    public void BiayaRekrut_TigaKaliGajiKelipatanLima()
+    {
+        Assert.AreEqual(55, Aturan.BiayaRekrut(18));
+        Assert.AreEqual(70, Aturan.BiayaRekrut(23));
+    }
+
+    [Test]
+    public void NaikGaji_HanyaKalauKurangPatuh()
+    {
+        Assert.AreEqual(0f, Aturan.PeluangNaikGaji(90f));
+        Assert.Greater(Aturan.PeluangNaikGaji(40f), Aturan.PeluangNaikGaji(70f));
+    }
+
+    [Test]
+    public void Suapan_BatasDanCicilan()
+    {
+        Assert.AreEqual(600, Aturan.MaksSuap(300));
+        Assert.AreEqual(150, Aturan.MaksSuap(-50));
+        Assert.AreEqual(720, Aturan.KembaliSuap(600));
+        Assert.AreEqual(20, Aturan.PotonganSuap(100, 720));
+        Assert.AreEqual(5, Aturan.PotonganSuap(100, 5));
+    }
+
+    [Test]
+    public void BobotEvent_MengikutiAura()
+    {
+        Assert.AreEqual(1f, Aturan.BobotEvent(GameEvent.Jalur.Netral, 10f, 1f, -80f));
+        Assert.AreEqual(0f, Aturan.BobotEvent(GameEvent.Jalur.Terang, 10f, 1f, 0f));
+        Assert.AreEqual(0f, Aturan.BobotEvent(GameEvent.Jalur.Terang, 30f, 1f, 20f));
+        Assert.AreEqual(0f, Aturan.BobotEvent(GameEvent.Jalur.Gelap, 10f, 1f, 50f));
+        Assert.AreEqual(3f, Aturan.BobotEvent(GameEvent.Jalur.Gelap, 10f, 1f, -50f));
     }
 }

@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: abaa90d57ac60cd43bf8af4f7cdcdbaf, type: 3}
+  m_Name: Event_PendaftarMembludak
+  m_EditorClassIdentifier: Assembly-CSharp::GameEvent
+  eventTitle: Pendaftar Membludak
+  description: Nama kampus sedang harum. Uang pangkal dinaikkan dan tetap laku.
+  jalur: 1
+  ambangAura: 20
+  baseWeight: 1
+  auraImpact: 0
+  moneyImpact: 0
+  kecurigaanImpact: 0
+  teksPilihanA: Terima
+  teksPilihanB: 
+  auraB: 0
+  uangB: 0
+  kecurigaanB: 0
+  pinjaman: 0
+  korban: 0
+  mahasiswaMenetap: 0
+  kepatuhanDosen: 0
+  kegilaanDosen: 0
+  investigatorDatang: 0
+  durasiMin: 1
+  durasiMaks: 5
+  pengaliUKT: 2
+  biayaPerBangunan: 0
+  auraHarian: 0

@@ -12,7 +12,7 @@ public class LaporanHarianUI : MonoBehaviour
     public TextMeshProUGUI textIsi;
 
     private readonly List<string> kejadian = new List<string>();
-    private int masukAwal, keluarAwal, manusiaAwal;
+    private int masukAwal, keluarAwal, gajiAwal, manusiaAwal;
     private float auraAwal, eksposurAwal;
 
     private void Awake()
@@ -28,6 +28,7 @@ public class LaporanHarianUI : MonoBehaviour
         {
             masukAwal = ResourceManager.Instance.TotalMasuk;
             keluarAwal = ResourceManager.Instance.TotalKeluar;
+            gajiAwal = ResourceManager.Instance.TotalGaji;
             manusiaAwal = ResourceManager.Instance.HumanCount;
         }
         if (AuraManager.Instance != null) auraAwal = AuraManager.Instance.Aura;
@@ -41,15 +42,18 @@ public class LaporanHarianUI : MonoBehaviour
         ResourceManager r = ResourceManager.Instance;
         GameManager gm = GameManager.Instance;
 
+        int keluar = r.TotalKeluar - keluarAwal, gaji = r.TotalGaji - gajiAwal;
+
         textJudul.text = $"Laporan Hari {gm.CurrentDay}";
         textIsi.text =
             $"Pemasukan : {r.TotalMasuk - masukAwal}\n" +
-            $"Pengeluaran : {r.TotalKeluar - keluarAwal}\n" +
+            $"Pengeluaran : {keluar} [{gaji} (gaji) + {keluar - gaji} (sumber lain)]\n" +
             $"Uang sekarang : {r.Money}\n" +
+            (r.HutangSuap > 0 ? $"Sisa utang gelap : {r.HutangSuap} (dipotong 20% pendapatan)\n" : "") +
             $"Mahasiswa : {r.HumanCount}/{Building.TotalKapasitas(BuildingType.Kelas)} ({r.HumanCount - manusiaAwal:+0;-0;0})\n" +
             $"Dosen : {gm.lecturerCount}   Staf : {gm.staffCount}\n" +
             $"Aura : {AuraManager.Instance.Aura:F0} ({AuraManager.Instance.Aura - auraAwal:+0;-0;0})\n" +
-            $"Eksposur : {ExposureManager.Instance.Exposure:F1}% ({ExposureManager.Instance.Exposure - eksposurAwal:+0.0;-0.0;0})\n\n" +
+            (ExposureManager.Instance.Terungkap ? $"Eksposur : {ExposureManager.Instance.Exposure:F1}% ({ExposureManager.Instance.Exposure - eksposurAwal:+0.0;-0.0;0})\n" : "") + "\n" +
             "Kejadian:\n" + (kejadian.Count == 0 ? "Tidak ada aktivitas" : "- " + string.Join("\n- ", kejadian));
 
         panel.SetActive(true);

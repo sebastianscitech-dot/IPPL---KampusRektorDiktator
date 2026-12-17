@@ -14,14 +14,25 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GameEvent
   eventTitle: Tawaran Sponsor Misterius
   description: Pria berjas hitam menawarkan dana besar. Syaratnya tidak perlu dibaca.
-  category: 2
+  jalur: 2
+  ambangAura: 10
   baseWeight: 1
   auraImpact: -15
   moneyImpact: 250
   kecurigaanImpact: 25
   teksPilihanA: Terima
   teksPilihanB: Tolak
-  auraB: 4
+  auraB: 1
   uangB: 0
   kecurigaanB: 0
-  hanyaAuraGelap: 1
+  pinjaman: 0
+  korban: 0
+  mahasiswaMenetap: 0
+  kepatuhanDosen: 0
+  kegilaanDosen: 0
+  investigatorDatang: 0
+  durasiMin: 0
+  durasiMaks: 0
+  pengaliUKT: 1
+  biayaPerBangunan: 0
+  auraHarian: 0
