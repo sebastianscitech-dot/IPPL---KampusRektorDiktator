@@ -12,7 +12,7 @@ public class CardSelection : MonoBehaviour, IPointerClickHandler
     public LecturerData lecturerData;
     public LecturerAI activeLecturer;
 
-    // Data Staff (TAMBAHAN)
+    // Data Staff
     public StaffData staffData;
     public StaffAI activeStaff;
 

@@ -97,7 +97,7 @@ public class HUDManager : MonoBehaviour
         int hutang = ResourceManager.Instance.HutangSuap;
         textUang.text = $"Uang : {money}" + (hutang > 0 ? $"  <size=65%><color=#FFB040>Utang suapan {hutang}</color></size>" : "");
 
-        // TAMBAHKAN INI: Kalau minus, teks jadi merah
+        // Kalau minus, teks jadi merah
         textUang.color = (money < 0) ? Color.red : Color.white;
 
         TulisManusia();
@@ -238,7 +238,7 @@ public class HUDManager : MonoBehaviour
         if (textPauseButton != null)
             textPauseButton.text = isPaused ? ">" : "II";
 
-        // TAMBAHAN: Munculkan/Sembunyikan panel menu
+        // Munculkan/Sembunyikan panel menu
         if (pauseMenuPanel != null)
             pauseMenuPanel.SetActive(isPaused);
     }

@@ -18,7 +18,7 @@ public class RektorController : MonoBehaviour
     {
         if (GameManager.Instance != null && GameManager.Instance.IsEventActive)
         {
-            movement = Vector2.zero; // TAMBAHKAN BARIS INI (Rem mendadak)
+            movement = Vector2.zero; // Berhenti saat event
             return;
         }
 

@@ -7,7 +7,7 @@ public class LecturerData
     public float compliance;
     public float auraPerDay;
     public int salary;
-    public bool canWorkNight; // TAMBAHAN: Bisa kerja malam atau nggak
+    public bool canWorkNight; // Bisa kerja malam atau nggak
     public float kegilaan;
     public SifatDosen sifat;
 

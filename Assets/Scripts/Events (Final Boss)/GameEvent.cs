@@ -12,9 +12,9 @@ public class GameEvent : ScriptableObject
     public float ambangAura = 10f;
     public float baseWeight = 1f;
 
-    [Header("Dampak Event (Impact)")] // TAMBAHAN BARU
-    public float auraImpact;    // Contoh: +10 atau -15
-    public int moneyImpact;     // Contoh: +50 (untung) atau -30 (rugi)
+    [Header("Dampak Event (Impact)")]
+    public float auraImpact;    // positif atau negatif
+    public int moneyImpact;     // untung atau rugi
     public float kecurigaanImpact;
 
     [Header("Pilihan (kosongkan Pilihan B kalau event tidak punya pilihan)")]

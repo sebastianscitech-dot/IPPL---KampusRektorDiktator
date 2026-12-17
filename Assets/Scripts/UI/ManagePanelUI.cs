@@ -7,8 +7,8 @@ public class ManagePanelUI : MonoBehaviour
     [Header("Sub-Panels")]
     public GameObject panelHireDosen;
     public GameObject panelManageDosen;
-    public GameObject panelHireStaff;   // TAMBAHAN
-    public GameObject panelManageStaff; // TAMBAHAN
+    public GameObject panelHireStaff;
+    public GameObject panelManageStaff;
 
     [Header("Hire Lecturer")]
     public Transform contentPelamarDosen;
@@ -25,12 +25,12 @@ public class ManagePanelUI : MonoBehaviour
     public InteraksiUI detail;    // Panel stats dan aksi untuk yang dipilih
     public TMP_Text textDetail;   // Keterangan pelamar yang dipilih
 
-    [Header("Hire Staff")] // TAMBAHAN
+    [Header("Hire Staff")]
     public Transform contentPelamarStaff;
     public GameObject cardPelamarStaffPrefab;
     public Button btnHireStaff;
 
-    [Header("Manage Staff")] // TAMBAHAN
+    [Header("Manage Staff")]
     public Transform contentStaffAktif;
     public GameObject cardStaffAktifPrefab;
     public Button btnFireStaff;
@@ -41,7 +41,7 @@ public class ManagePanelUI : MonoBehaviour
     private CardSelection selectedCandidateCard;
     private CardSelection selectedActiveCard;
 
-    // Variabel seleksi Staff (TAMBAHAN)
+    // Variabel seleksi Staff
     private StaffData selectedStaffCandidate;
     private StaffAI selectedActiveStaff;
     private CardSelection selectedStaffCandidateCard;

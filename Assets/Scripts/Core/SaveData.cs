@@ -62,7 +62,7 @@ public class SaveData
     public int currentDay;
     public string currentPhase;
 
-    // TAMBAHAN: Array untuk nyimpen banyak mahasiswa & gedung
+    // Semua mahasiswa & gedung
     public StudentData[] students;
     public BuildingSaveData[] buildings;
 

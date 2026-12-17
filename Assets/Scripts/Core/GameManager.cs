@@ -142,7 +142,7 @@ public class GameManager : MonoBehaviour
         // if (ResourceManager.Instance.Money <= 0)
         //    TriggerGameOver("BANGKRUT: Utang menumpuk tak terbayar!");
 
-        // TAMBAHAN: Cek Eksposur
+        // Cek Eksposur
         if (ExposureManager.Instance != null && Aturan.Dipenjara(ExposureManager.Instance.Exposure))
         {
             TriggerGameOver("DIPENJARA: Eksposur mencapai 100%!");
@@ -395,7 +395,7 @@ public class GameManager : MonoBehaviour
             case GamePhase.Siang: SetPhase(GamePhase.Malam); break;
             case GamePhase.Malam:
                 CurrentDay++;
-                ProcessDailyDebt(); // TAMBAHKAN INI: Cek utang tiap ganti hari
+                ProcessDailyDebt(); // Cek utang tiap ganti hari
                 if (!IsGameOver) CekKehabisanManusia();
                 if (!IsGameOver) SetPhase(GamePhase.Starting); // Cegah ganti fase kalau udah mati
                 break;
@@ -496,7 +496,7 @@ public class GameManager : MonoBehaviour
         if (gameOverPanel != null)
         {
             gameOverPanel.SetActive(true);
-            // TAMBAHKAN INI: Ubah teks penyebab kematian
+            // Teks penyebab kalah
             if (textGameOverReason != null) textGameOverReason.text = reason + "\n\n<size=60%>" + Statistik() + "</size>";
         }
 
